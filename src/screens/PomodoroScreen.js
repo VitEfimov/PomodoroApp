@@ -366,7 +366,7 @@ export default function PomodoroScreen({ navigation }) {
         </View>
 
         {/* Quick Presets */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }}>
+        <View style={styles.presetsGrid}>
           {POMODORO_PRESETS.map((pr) => {
             const active = !pomo.activeTaskDurationSec && pomo.initialTime === pr.focusMinutes * 60 && pomo.shortBreakDuration === pr.shortBreakMinutes * 60;
             return (
@@ -385,13 +385,13 @@ export default function PomodoroScreen({ navigation }) {
                   },
                 ]}
               >
-                <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+                <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
                   {t(pr.label)}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
 
         {/* Daily Goal Progress Card */}
         <View style={[styles.statsCard, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
@@ -562,12 +562,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 6,
   },
+  presetsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+  },
   presetPill: {
-    paddingHorizontal: 14,
+    flexGrow: 1,
+    minWidth: '47%',
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    marginRight: 8,
+    alignItems: 'center',
   },
   statsCard: {
     marginTop: 14,

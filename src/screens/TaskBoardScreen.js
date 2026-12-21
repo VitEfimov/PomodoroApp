@@ -218,46 +218,44 @@ export default function TaskBoardScreen({ navigation }) {
       </View>
 
       {/* Board Filter Chips */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <TouchableOpacity
-            onPress={() => dispatch(setActiveBoard('all'))}
-            style={[
-              styles.boardChip,
-              {
-                backgroundColor: activeBoardId === 'all' ? colors.primary : colors.bgCard,
-                borderColor: activeBoardId === 'all' ? colors.primary : colors.borderColor,
-              },
-            ]}
-          >
-            <Text style={{ color: activeBoardId === 'all' ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-              {t('All')} ({tasks.filter((tk) => !tk.completed).length})
-            </Text>
-          </TouchableOpacity>
+      <View style={styles.boardChipsWrap}>
+        <TouchableOpacity
+          onPress={() => dispatch(setActiveBoard('all'))}
+          style={[
+            styles.boardChip,
+            {
+              backgroundColor: activeBoardId === 'all' ? colors.primary : colors.bgCard,
+              borderColor: activeBoardId === 'all' ? colors.primary : colors.borderColor,
+            },
+          ]}
+        >
+          <Text style={{ color: activeBoardId === 'all' ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+            {t('All')} ({tasks.filter((tk) => !tk.completed).length})
+          </Text>
+        </TouchableOpacity>
 
-          {boards.map((b) => {
-            const active = activeBoardId === b.id;
-            const count = tasks.filter((tk) => tk.boardId === b.id && !tk.completed).length;
-            return (
-              <TouchableOpacity
-                key={b.id}
-                onPress={() => dispatch(setActiveBoard(b.id))}
-                style={[
-                  styles.boardChip,
-                  {
-                    backgroundColor: active ? b.color : colors.bgCard,
-                    borderColor: active ? b.color : colors.borderColor,
-                  },
-                ]}
-              >
-                <View style={[styles.colorDotSmall, { backgroundColor: active ? '#fff' : b.color }]} />
-                <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                  {t(b.name)} ({count})
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        {boards.map((b) => {
+          const active = activeBoardId === b.id;
+          const count = tasks.filter((tk) => tk.boardId === b.id && !tk.completed).length;
+          return (
+            <TouchableOpacity
+              key={b.id}
+              onPress={() => dispatch(setActiveBoard(b.id))}
+              style={[
+                styles.boardChip,
+                {
+                  backgroundColor: active ? b.color : colors.bgCard,
+                  borderColor: active ? b.color : colors.borderColor,
+                },
+              ]}
+            >
+              <View style={[styles.colorDotSmall, { backgroundColor: active ? '#fff' : b.color }]} />
+              <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+                {t(b.name)} ({count})
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Quick Inline Add with Task Length Picker */}
@@ -281,8 +279,8 @@ export default function TaskBoardScreen({ navigation }) {
             <Text style={{ color: colors.onPrimary, fontSize: 16, fontWeight: '900' }}>+</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
-          {TASK_DURATION_PRESETS.slice(0, 6).map((mins) => {
+        <View style={styles.durChipsWrap}>
+          {TASK_DURATION_PRESETS.map((mins) => {
             const selected = quickDuration === mins;
             return (
               <TouchableOpacity
@@ -302,7 +300,7 @@ export default function TaskBoardScreen({ navigation }) {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
 
       {/* Task List */}
@@ -401,6 +399,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
+  boardChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    marginBottom: 10,
+  },
   boardChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -408,7 +413,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    marginRight: 8,
   },
   colorDotSmall: {
     width: 8,
@@ -441,12 +445,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  durChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
   durChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    marginRight: 6,
   },
   listContent: {
     paddingHorizontal: 16,

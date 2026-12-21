@@ -18,6 +18,7 @@ import {
   updatePomodoroSettings,
 } from '../features/pomodoroSlice';
 import { SOUND_OPTIONS, playSoundFile } from '../utils/pomodoroManager';
+import DropdownSelect from './DropdownSelect';
 
 export default function PomodoroSettingsModal() {
   const dispatch = useDispatch();
@@ -37,6 +38,7 @@ export default function PomodoroSettingsModal() {
   const [keepScreenAwake, setKeepScreenAwake] = useState(true);
   const [workSound, setWorkSound] = useState('bell.mp3');
   const [breakSound, setBreakSound] = useState('chime.wav');
+  const [openSoundMenu, setOpenSoundMenu] = useState(null); // 'work' | 'break' | null
 
   useEffect(() => {
     if (pomo.isSettingsOpen) {
@@ -51,6 +53,7 @@ export default function PomodoroSettingsModal() {
       setKeepScreenAwake(pomo.keepScreenAwake !== false);
       setWorkSound(pomo.workSound || 'bell.mp3');
       setBreakSound(pomo.breakSound || 'chime.wav');
+      setOpenSoundMenu(null);
     }
   }, [pomo.isSettingsOpen]);
 
@@ -196,61 +199,31 @@ export default function PomodoroSettingsModal() {
 
             <View style={[styles.divider, { backgroundColor: colors.borderColor }]} />
 
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('Work Complete Sound')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-              {SOUND_OPTIONS.map((opt) => {
-                const selected = workSound === opt.value;
-                return (
-                  <TouchableOpacity
-                    key={`work_${opt.value}`}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setWorkSound(opt.value);
-                      playSoundFile(opt.value);
-                    }}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.surfaceContainer,
-                        borderColor: selected ? colors.primary : colors.borderColor,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: selected ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '600' }}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <DropdownSelect
+              label={t('Work Complete Sound')}
+              value={workSound}
+              options={SOUND_OPTIONS}
+              isOpen={openSoundMenu === 'work'}
+              onToggle={(next) => setOpenSoundMenu(next ? 'work' : null)}
+              onSelect={(val) => {
+                setWorkSound(val);
+                playSoundFile(val);
+              }}
+              onPreviewOption={(val) => playSoundFile(val)}
+            />
 
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('Break Complete Sound')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-              {SOUND_OPTIONS.map((opt) => {
-                const selected = breakSound === opt.value;
-                return (
-                  <TouchableOpacity
-                    key={`brk_${opt.value}`}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setBreakSound(opt.value);
-                      playSoundFile(opt.value);
-                    }}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.surfaceContainer,
-                        borderColor: selected ? colors.primary : colors.borderColor,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: selected ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '600' }}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <DropdownSelect
+              label={t('Break Complete Sound')}
+              value={breakSound}
+              options={SOUND_OPTIONS}
+              isOpen={openSoundMenu === 'break'}
+              onToggle={(next) => setOpenSoundMenu(next ? 'break' : null)}
+              onSelect={(val) => {
+                setBreakSound(val);
+                playSoundFile(val);
+              }}
+              onPreviewOption={(val) => playSoundFile(val)}
+            />
 
             <TouchableOpacity
               accessibilityRole="button"

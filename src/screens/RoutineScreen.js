@@ -234,73 +234,69 @@ export default function RoutineScreen({ navigation }) {
       </View>
 
       {/* Day Filter Strip */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <TouchableOpacity
-            onPress={() => setSelectedDay(null)}
-            style={[
-              styles.dayFilterPill,
-              {
-                backgroundColor: selectedDay === null ? colors.primary : colors.bgCard,
-                borderColor: selectedDay === null ? colors.primary : colors.borderColor,
-              },
-            ]}
-          >
-            <Text style={{ color: selectedDay === null ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-              {t('All')}
-            </Text>
-          </TouchableOpacity>
-          {WEEKDAYS.map((wd) => {
-            const active = selectedDay === wd.day;
-            const isToday = wd.day === todayDow;
-            return (
-              <TouchableOpacity
-                key={wd.day}
-                onPress={() => setSelectedDay(wd.day)}
-                style={[
-                  styles.dayFilterPill,
-                  {
-                    backgroundColor: active ? colors.primary : colors.bgCard,
-                    borderColor: active ? colors.primary : (isToday ? colors.primary : colors.borderColor),
-                  },
-                ]}
-              >
-                <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                  {t(wd.short)}{isToday ? ' •' : ''}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+      <View style={styles.wrapSection}>
+        <TouchableOpacity
+          onPress={() => setSelectedDay(null)}
+          style={[
+            styles.dayFilterPill,
+            {
+              backgroundColor: selectedDay === null ? colors.primary : colors.bgCard,
+              borderColor: selectedDay === null ? colors.primary : colors.borderColor,
+            },
+          ]}
+        >
+          <Text style={{ color: selectedDay === null ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+            {t('All')}
+          </Text>
+        </TouchableOpacity>
+        {WEEKDAYS.map((wd) => {
+          const active = selectedDay === wd.day;
+          const isToday = wd.day === todayDow;
+          return (
+            <TouchableOpacity
+              key={wd.day}
+              onPress={() => setSelectedDay(wd.day)}
+              style={[
+                styles.dayFilterPill,
+                {
+                  backgroundColor: active ? colors.primary : colors.bgCard,
+                  borderColor: active ? colors.primary : (isToday ? colors.primary : colors.borderColor),
+                },
+              ]}
+            >
+              <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+                {t(wd.short)}{isToday ? ' •' : ''}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Routine Templates Strip */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {Object.values(ROUTINE_TEMPLATES).map((tpl) => {
-            const active = activeTemplateId === tpl.id;
-            return (
-              <TouchableOpacity
-                key={tpl.id}
-                onPress={() => {
-                  dispatch(applyRoutineTemplate(tpl.id));
-                  showToast(t('Applied "{{name}}" template', { name: t(tpl.name) }));
-                }}
-                style={[
-                  styles.tplChip,
-                  {
-                    backgroundColor: active ? colors.primaryLight : colors.surfaceContainer,
-                    borderColor: active ? colors.primary : 'transparent',
-                  },
-                ]}
-              >
-                <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                  {t(tpl.name)}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+      <View style={[styles.wrapSection, { marginBottom: 10 }]}>
+        {Object.values(ROUTINE_TEMPLATES).map((tpl) => {
+          const active = activeTemplateId === tpl.id;
+          return (
+            <TouchableOpacity
+              key={tpl.id}
+              onPress={() => {
+                dispatch(applyRoutineTemplate(tpl.id));
+                showToast(t('Applied "{{name}}" template', { name: t(tpl.name) }));
+              }}
+              style={[
+                styles.tplChip,
+                {
+                  backgroundColor: active ? colors.primaryLight : colors.surfaceContainer,
+                  borderColor: active ? colors.primary : 'transparent',
+                },
+              ]}
+            >
+              <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
+                {t(tpl.name)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Colored Routine List View */}
@@ -368,19 +364,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     padding: 1,
   },
+  wrapSection: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
   dayFilterPill: {
-    paddingHorizontal: 13,
+    paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
-    marginRight: 6,
   },
   tplChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
-    marginRight: 8,
   },
   listContent: {
     paddingHorizontal: 16,

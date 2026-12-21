@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -28,7 +28,9 @@ import {
 } from '../features/pomodoroSlice';
 import { setRoutineAlertsEnabled } from '../features/routineSlice';
 import { syncRoutineBlockNotifications } from '../utils/notifications';
+import { SOUND_OPTIONS, playSoundFile } from '../utils/pomodoroManager';
 import WidgetPreviewCard from '../components/WidgetPreviewCard';
+import DropdownSelect from '../components/DropdownSelect';
 import { useToast } from '../components/ToastContext';
 
 export default function SettingsScreen() {
@@ -41,6 +43,7 @@ export default function SettingsScreen() {
   const theme = useSelector((s) => s.themeReducer);
   const pomo = useSelector((s) => s.pomodoroReducer);
   const routine = useSelector((s) => s.routineReducer);
+  const [openDropdown, setOpenDropdown] = useState(null); // 'workSound' | 'breakSound' | 'language' | null
 
   const stats = useMemo(() => computeFocusStats(pomo.history), [pomo.history]);
   const maxDayMins = Math.max(30, ...stats.last7Days.map((d) => d.minutes));
@@ -193,6 +196,33 @@ export default function SettingsScreen() {
               trackColor={{ true: colors.primary, false: colors.surfaceContainerHigh }}
             />
           </View>
+
+          <View style={{ marginTop: 8 }}>
+            <DropdownSelect
+              label={t('Work Complete Sound')}
+              value={pomo.workSound || 'bell.mp3'}
+              options={SOUND_OPTIONS}
+              isOpen={openDropdown === 'workSound'}
+              onToggle={(next) => setOpenDropdown(next ? 'workSound' : null)}
+              onSelect={(val) => {
+                dispatch(updatePomodoroSettings({ workSound: val }));
+                playSoundFile(val);
+              }}
+              onPreviewOption={(val) => playSoundFile(val)}
+            />
+            <DropdownSelect
+              label={t('Break Complete Sound')}
+              value={pomo.breakSound || 'chime.wav'}
+              options={SOUND_OPTIONS}
+              isOpen={openDropdown === 'breakSound'}
+              onToggle={(next) => setOpenDropdown(next ? 'breakSound' : null)}
+              onSelect={(val) => {
+                dispatch(updatePomodoroSettings({ breakSound: val }));
+                playSoundFile(val);
+              }}
+              onPreviewOption={(val) => playSoundFile(val)}
+            />
+          </View>
         </View>
 
         {/* Appearance & Preferences */}
@@ -271,25 +301,13 @@ export default function SettingsScreen() {
 
           <View style={styles.languageSection}>
             <Text style={[styles.toggleTitle, { color: colors.textPrimary, marginBottom: 8 }]}>{t('Language')}</Text>
-            <View style={styles.languageGrid}>
-              {SUPPORTED_LANGUAGES.map((l) => {
-                const active = theme.language === l.code;
-                return (
-                  <TouchableOpacity
-                    key={l.code}
-                    onPress={() => handleLanguageSwitch(l.code)}
-                    style={[
-                      styles.smallPill,
-                      { backgroundColor: active ? colors.primary : colors.surfaceContainer },
-                    ]}
-                  >
-                    <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontWeight: '800', fontSize: 12 }}>
-                      {l.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <DropdownSelect
+              value={theme.language}
+              options={SUPPORTED_LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+              isOpen={openDropdown === 'language'}
+              onToggle={(next) => setOpenDropdown(next ? 'language' : null)}
+              onSelect={handleLanguageSwitch}
+            />
           </View>
 
           <View style={styles.toggleRow}>
@@ -374,11 +392,14 @@ const styles = StyleSheet.create({
   toggleSub: { fontSize: 12, marginTop: 2 },
   segmentRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 14,
   },
   segPill: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '22%',
+    paddingHorizontal: 10,
     paddingVertical: 9,
     borderRadius: 10,
     alignItems: 'center',

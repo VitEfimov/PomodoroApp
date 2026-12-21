@@ -175,7 +175,7 @@ export default function TaskDetailScreen({ route, navigation }) {
             </Text>
           </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
+          <View style={styles.durWrapRow}>
             {TASK_DURATION_PRESETS.map((mins) => {
               const active = parsedDuration === mins;
               return (
@@ -196,7 +196,7 @@ export default function TaskDetailScreen({ route, navigation }) {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
 
           <View style={styles.customDurRow}>
             <Text style={[styles.customDurLabel, { color: colors.textSecondary }]}>{t('Custom length (minutes):')}</Text>
@@ -297,13 +297,12 @@ export default function TaskDetailScreen({ route, navigation }) {
 
         {/* Linked Daily Routine Block */}
         <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('Linked Routine Block')}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={styles.wrapRow}>
           <TouchableOpacity
             onPress={() => setLinkedRoutineId(null)}
             style={[
               styles.chip,
               {
-                marginRight: 8,
                 backgroundColor: !linkedRoutineId ? colors.primary : colors.bgCard,
                 borderColor: !linkedRoutineId ? colors.primary : colors.borderColor,
               },
@@ -322,7 +321,6 @@ export default function TaskDetailScreen({ route, navigation }) {
                 style={[
                   styles.chip,
                   {
-                    marginRight: 8,
                     backgroundColor: active ? rb.color : hexToRgba(rb.color, 0.14),
                     borderColor: rb.color,
                   },
@@ -334,7 +332,7 @@ export default function TaskDetailScreen({ route, navigation }) {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
 
         {/* Subtasks Checklist */}
         <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('Subtasks')}</Text>
@@ -458,12 +456,17 @@ const styles = StyleSheet.create({
   },
   heroTitle: { fontSize: 15, fontWeight: '800' },
   heroValue: { fontSize: 20, fontWeight: '900' },
+  durWrapRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginVertical: 10,
+  },
   durPill: {
     paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    marginRight: 8,
   },
   customDurRow: {
     flexDirection: 'row',
