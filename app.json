@@ -1,0 +1,85 @@
+{
+  "expo": {
+    "name": "PomodoroRoutine",
+    "description": "Pomodoro focus timer, customizable color-coded daily routine manager, task board with task-length execution timers, and home screen widget.",
+    "slug": "pomodoro-routine-app",
+    "version": "1.0.0",
+    "scheme": "pomodororoutine",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "jsEngine": "hermes",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#121212"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vitvalef.pomodororoutine",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio",
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#121212",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.vitvalef.pomodororoutine",
+      "backgroundColor": "#121212",
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "VIBRATE",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "POST_NOTIFICATIONS",
+        "WAKE_LOCK"
+      ]
+    },
+    "web": {
+      "name": "PomodoroRoutine",
+      "shortName": "Pomodoro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "./modules/expo-pomodoro-widget/app.plugin.js",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/audio/bell.mp3",
+            "./assets/audio/bell01.mp3",
+            "./assets/audio/chime.wav",
+            "./assets/audio/keys.mp3",
+            "./assets/audio/koto_notification.mp3",
+            "./assets/audio/light_ping.mp3",
+            "./assets/audio/low_piano.mp3",
+            "./assets/audio/marinba.mp3",
+            "./assets/audio/notification.wav",
+            "./assets/audio/bass_alarm.mp3",
+            "./assets/audio/alarm_02.mp3",
+            "./assets/audio/tucktuck.mp3",
+            "./assets/audio/xylo.mp3"
+          ]
+        }
+      ]
+    ]
+  }
+}

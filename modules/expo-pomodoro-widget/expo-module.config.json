@@ -1,0 +1,6 @@
+{
+  "platforms": ["android", "ios", "web"],
+  "android": {
+    "modules": ["expo.modules.pomodorowidget.ExpoPomodoroWidgetModule"]
+  }
+}
