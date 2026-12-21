@@ -144,7 +144,7 @@ export default function PomodoroScreen({ navigation }) {
     pausePomodoroSession(dispatch, hapticsEnabled);
     dispatch(toggleTaskComplete(activeTask.id));
     dispatch(clearActiveContext());
-    showToast(`Completed "${activeTask.title}"`, {
+    showToast(t('Completed "{{title}}"', { title: t(activeTask.title) }), {
       actionLabel: t('Undo'),
       onAction: () => dispatch(toggleTaskComplete(activeTask.id)),
     });
@@ -182,10 +182,10 @@ export default function PomodoroScreen({ navigation }) {
           >
             <View style={{ flex: 1 }}>
               <Text style={[styles.routineBannerTag, { color: routineNow.activeBlock.color }]}>
-                {t('Now Active').toUpperCase()} · {formatTimeDisplay(routineNow.activeBlock.startTime, timeFormat)} – {formatTimeDisplay(routineNow.activeBlock.endTime, timeFormat)}
+                {t('Now Active')} · {formatTimeDisplay(routineNow.activeBlock.startTime, timeFormat)} – {formatTimeDisplay(routineNow.activeBlock.endTime, timeFormat)}
               </Text>
               <Text style={[styles.routineBannerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                {routineNow.activeBlock.title} ({routineNow.activeRemainingMinutes}m left)
+                {t(routineNow.activeBlock.title)} ({t('{{minutes}}m left', { minutes: routineNow.activeRemainingMinutes })})
               </Text>
             </View>
             <TouchableOpacity
@@ -199,7 +199,7 @@ export default function PomodoroScreen({ navigation }) {
                   isBreak: routineNow.activeBlock.type === 'break',
                   autoStart: false,
                 }));
-                showToast(`Loaded "${routineNow.activeBlock.title}" (${routineNow.activeRemainingMinutes}m)`);
+                showToast(t('Loaded "{{title}}" ({{minutes}}m)', { title: t(routineNow.activeBlock.title), minutes: routineNow.activeRemainingMinutes }));
               }}
               style={[styles.miniCta, { backgroundColor: routineNow.activeBlock.color }]}
             >
@@ -239,11 +239,11 @@ export default function PomodoroScreen({ navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.contextKind, { color: ringColor }]}>
                   {pomo.activeTaskTitle
-                    ? `${t('Task Timer').toUpperCase()} · ${formatDurationLabel(Math.round(totalDuration / 60))}`
-                    : `${t('Routine Block').toUpperCase()} · ${formatDurationLabel(Math.round(totalDuration / 60))}`}
+                    ? `${t('Task Timer')} · ${formatDurationLabel(Math.round(totalDuration / 60))}`
+                    : `${t('Routine Block')} · ${formatDurationLabel(Math.round(totalDuration / 60))}`}
                 </Text>
                 <Text style={[styles.contextName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {pomo.activeTaskTitle || pomo.activeRoutineTitle}
+                  {t(pomo.activeTaskTitle || pomo.activeRoutineTitle)}
                 </Text>
               </View>
               {activeTask && !activeTask.completed && (
@@ -252,7 +252,7 @@ export default function PomodoroScreen({ navigation }) {
                   onPress={handleCompleteActiveTask}
                   style={[styles.doneBtn, { backgroundColor: '#10B981' }]}
                 >
-                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>✓ Done</Text>
+                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>✓ {t('Done')}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -334,14 +334,14 @@ export default function PomodoroScreen({ navigation }) {
               onPress={() => dispatch(addExtraMinutes(5))}
               style={[styles.smallPill, { backgroundColor: colors.surfaceContainer }]}
             >
-              <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>+5 min</Text>
+              <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>{t('+5 min')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => navigation.navigate('Tasks')}
               style={[styles.smallPill, { backgroundColor: colors.surfaceContainer }]}
             >
-              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Pick Task →</Text>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>{t('Pick Task →')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -360,7 +360,7 @@ export default function PomodoroScreen({ navigation }) {
               );
             })}
             <Text style={[styles.dotsCaption, { color: colors.textSecondary }]}>
-              {pomo.completedInCycle || 0}/{cycleSize} before long break
+              {t('{{done}}/{{total}} before long break', { done: pomo.completedInCycle || 0, total: cycleSize })}
             </Text>
           </View>
         </View>
@@ -386,7 +386,7 @@ export default function PomodoroScreen({ navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                  {pr.label}
+                  {t(pr.label)}
                 </Text>
               </TouchableOpacity>
             );
@@ -406,10 +406,10 @@ export default function PomodoroScreen({ navigation }) {
           </View>
           <View style={styles.statsMetaRow}>
             <Text style={[styles.statsMeta, { color: colors.textSecondary }]}>
-              Sessions today: {stats.todaySessions}
+              {t('Sessions today: {{count}}', { count: stats.todaySessions })}
             </Text>
             <Text style={[styles.statsMeta, { color: colors.textSecondary }]}>
-              Streak: {stats.streakDays}d
+              {t('Streak: {{days}}d', { days: stats.streakDays })}
             </Text>
           </View>
         </View>
@@ -508,8 +508,7 @@ const styles = StyleSheet.create({
   modeCaption: {
     fontSize: 13,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 0.4,
     marginTop: 4,
   },
   controlsRow: {

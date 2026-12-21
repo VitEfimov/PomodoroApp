@@ -48,7 +48,7 @@ export default function SettingsScreen() {
   const handleToggleRoutineAlerts = async (val) => {
     dispatch(setRoutineAlertsEnabled(val));
     await syncRoutineBlockNotifications(routine.blocks, val);
-    showToast(val ? 'Routine block start alerts enabled' : 'Routine block alerts paused');
+    showToast(val ? t('Routine block start alerts enabled') : t('Routine block alerts paused'));
   };
 
   const handleLanguageSwitch = (lang) => {
@@ -67,9 +67,9 @@ export default function SettingsScreen() {
         theme: full.themeReducer,
       }, null, 2);
       await Clipboard.setStringAsync(json);
-      showToast('Backup JSON copied to clipboard');
+      showToast(t('Backup JSON copied to clipboard'));
     } catch (e) {
-      showToast('Unable to copy backup');
+      showToast(t('Unable to copy backup'));
     }
   };
 
@@ -83,7 +83,7 @@ export default function SettingsScreen() {
           <View style={styles.rowBetween}>
             <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('7-Day Focus Analytics')}</Text>
             <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '800' }}>
-              {stats.totalFocusMinutes}m total · {stats.streakDays}d streak
+              {t('{{minutes}}m total · {{days}}d streak', { minutes: stats.totalFocusMinutes, days: stats.streakDays })}
             </Text>
           </View>
           <View style={styles.chartRow}>
@@ -105,7 +105,7 @@ export default function SettingsScreen() {
                       ]}
                     />
                   </View>
-                  <Text style={[styles.barDay, { color: colors.textSecondary }]}>{day.label}</Text>
+                  <Text style={[styles.barDay, { color: colors.textSecondary }]}>{t(day.label)}</Text>
                 </View>
               );
             })}
@@ -120,7 +120,7 @@ export default function SettingsScreen() {
           <View style={styles.rowBetween}>
             <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('Pomodoro Settings')}</Text>
             <TouchableOpacity onPress={() => dispatch(togglePomodoroSettings(true))}>
-              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '800' }}>Edit Durations →</Text>
+              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '800' }}>{t('Edit Durations →')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -128,7 +128,7 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Use Task Length as Timer')}</Text>
               <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
-                Run each task's configured duration directly in the execution timer
+                {t("Run each task's configured duration directly in the execution timer")}
               </Text>
             </View>
             <Switch
@@ -142,7 +142,7 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Auto-Start Breaks')}</Text>
               <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
-                Automatically start short or long break when focus ends
+                {t('Automatically start short or long break when focus ends')}
               </Text>
             </View>
             <Switch
@@ -156,7 +156,7 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Auto-Start Focus')}</Text>
               <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
-                Automatically resume focus session after break ends
+                {t('Automatically resume focus session after break ends')}
               </Text>
             </View>
             <Switch
@@ -170,7 +170,7 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Keep Screen Awake')}</Text>
               <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
-                Prevent screen sleep while focus countdown is active
+                {t('Prevent screen sleep while focus countdown is active')}
               </Text>
             </View>
             <Switch
@@ -184,7 +184,7 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Routine Start Alerts')}</Text>
               <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
-                Notify when scheduled colored daily routine blocks start
+                {t('Notify when scheduled colored daily routine blocks start')}
               </Text>
             </View>
             <Switch
@@ -199,12 +199,17 @@ export default function SettingsScreen() {
         <View style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary, marginBottom: 10 }]}>{t('Appearance')}</Text>
           <View style={styles.segmentRow}>
-            {['dark', 'light', 'contrast', 'system'].map((m) => {
-              const active = theme.themeMode === m;
+            {[
+              { id: 'dark', label: t('Dark') },
+              { id: 'light', label: t('Light') },
+              { id: 'contrast', label: t('Contrast') },
+              { id: 'system', label: t('System') },
+            ].map((m) => {
+              const active = theme.themeMode === m.id;
               return (
                 <TouchableOpacity
-                  key={m}
-                  onPress={() => dispatch(setThemeMode(m))}
+                  key={m.id}
+                  onPress={() => dispatch(setThemeMode(m.id))}
                   style={[
                     styles.segPill,
                     {
@@ -212,8 +217,8 @@ export default function SettingsScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '800', textTransform: 'capitalize' }}>
-                    {m}
+                  <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '800' }}>
+                    {m.label}
                   </Text>
                 </TouchableOpacity>
               );
@@ -301,7 +306,7 @@ export default function SettingsScreen() {
         <View style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('Backup & Restore')}</Text>
           <Text style={[styles.toggleSub, { color: colors.textSecondary, marginTop: 4, marginBottom: 12 }]}>
-            Export your routines, tasks, Pomodoro settings, and focus history as JSON.
+            {t('Export your routines, tasks, Pomodoro settings, and focus history as JSON.')}
           </Text>
           <TouchableOpacity
             accessibilityRole="button"

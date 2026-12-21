@@ -43,22 +43,22 @@ export default function TaskDetailScreen({ route, navigation }) {
   const boards = useSelector((s) => s.taskReducer?.boards || []);
   const routineBlocks = useSelector((s) => s.routineReducer?.blocks || []);
 
-  const [title, setTitle] = useState(task?.title || '');
+  const [title, setTitle] = useState(task?.title ? t(task.title) : '');
   const [durationMinutes, setDurationMinutes] = useState(String(task?.durationMinutes || 25));
   const [boardId, setBoardId] = useState(task?.boardId || boards[0]?.id || 'work');
   const [priority, setPriority] = useState(task?.priority || 'none');
   const [linkedRoutineId, setLinkedRoutineId] = useState(task?.linkedRoutineId || null);
-  const [notes, setNotes] = useState(task?.notes || '');
+  const [notes, setNotes] = useState(task?.notes ? t(task.notes) : '');
   const [newSubtask, setNewSubtask] = useState('');
 
   useEffect(() => {
     if (task) {
-      setTitle(task.title);
+      setTitle(t(task.title));
       setDurationMinutes(String(task.durationMinutes || 25));
       setBoardId(task.boardId);
       setPriority(task.priority || 'none');
       setLinkedRoutineId(task.linkedRoutineId || null);
-      setNotes(task.notes || '');
+      setNotes(task.notes ? t(task.notes) : '');
     }
   }, [task?.id]);
 
@@ -66,9 +66,9 @@ export default function TaskDetailScreen({ route, navigation }) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]}>
         <View style={{ padding: 24 }}>
-          <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '800' }}>Task not found</Text>
+          <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '800' }}>{t('Task not found')}</Text>
           <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 14 }}>
-            <Text style={{ color: colors.primary, fontWeight: '700' }}>← Go Back</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700' }}>← {t('Go Back')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -78,20 +78,23 @@ export default function TaskDetailScreen({ route, navigation }) {
   const parsedDuration = Math.max(1, Math.min(480, parseInt(durationMinutes, 10) || 25));
 
   const persistEdits = () => {
+    const trimmedTitle = title.trim();
+    const resolvedTitle = trimmedTitle === t(task.title) ? task.title : (trimmedTitle || task.title);
+    const resolvedNotes = notes === (task.notes ? t(task.notes) : '') ? (task.notes || '') : notes;
     dispatch(updateTask({
       id: task.id,
-      title: title.trim() || task.title,
+      title: resolvedTitle,
       durationMinutes: parsedDuration,
       boardId,
       priority,
       linkedRoutineId,
-      notes,
+      notes: resolvedNotes,
     }));
   };
 
   const handleSaveAndBack = () => {
     persistEdits();
-    showToast('Task saved');
+    showToast(t('Task saved'));
     navigation.goBack();
   };
 
@@ -106,8 +109,8 @@ export default function TaskDetailScreen({ route, navigation }) {
     }));
     showToast(
       useTaskLength
-        ? `Started ${formatDurationLabel(parsedDuration)} execution timer`
-        : 'Started Pomodoro cycle for task'
+        ? t('Started {{duration}} execution timer', { duration: formatDurationLabel(parsedDuration) })
+        : t('Started Pomodoro cycle for task')
     );
     navigation.navigate('MainTabs', { screen: 'Focus' });
   };
@@ -122,7 +125,7 @@ export default function TaskDetailScreen({ route, navigation }) {
     const backup = { ...task };
     dispatch(deleteTask(task.id));
     navigation.goBack();
-    showToast(`Deleted "${backup.title}"`, {
+    showToast(t('Deleted "{{title}}"', { title: t(backup.title) }), {
       actionLabel: t('Undo'),
       onAction: () => dispatch(restoreTask(backup)),
     });
@@ -159,7 +162,7 @@ export default function TaskDetailScreen({ route, navigation }) {
           value={title}
           onChangeText={setTitle}
           multiline
-          placeholder="Task name..."
+          placeholder={t('Task name...')}
           placeholderTextColor={colors.textSecondary}
         />
 
@@ -196,9 +199,9 @@ export default function TaskDetailScreen({ route, navigation }) {
           </ScrollView>
 
           <View style={styles.customDurRow}>
-            <Text style={[styles.customDurLabel, { color: colors.textSecondary }]}>Custom length (minutes):</Text>
+            <Text style={[styles.customDurLabel, { color: colors.textSecondary }]}>{t('Custom length (minutes):')}</Text>
             <TextInput
-              accessibilityLabel="Custom duration in minutes"
+              accessibilityLabel={t('Custom length (minutes):')}
               style={[styles.customDurInput, { color: colors.textPrimary, backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
               keyboardType="numeric"
               value={durationMinutes}
@@ -211,7 +214,7 @@ export default function TaskDetailScreen({ route, navigation }) {
           <View style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
               <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
-                Logged focus: {formatDurationLabel(task.actualFocusMinutes || 0)} ({task.pomodorosCompleted || 0} sessions)
+                {t('Logged focus: {{duration}} ({{count}} sessions)', { duration: formatDurationLabel(task.actualFocusMinutes || 0), count: task.pomodorosCompleted || 0 })}
               </Text>
               <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>{progressPct}%</Text>
             </View>
@@ -237,7 +240,7 @@ export default function TaskDetailScreen({ route, navigation }) {
             style={[styles.runSecondaryBtn, { backgroundColor: colors.surfaceContainer }]}
           >
             <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-              Run Standard Pomodoro Intervals Instead
+              {t('Run Standard Pomodoro Intervals Instead')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -260,7 +263,7 @@ export default function TaskDetailScreen({ route, navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                  {b.name}
+                  {t(b.name)}
                 </Text>
               </TouchableOpacity>
             );
@@ -285,7 +288,7 @@ export default function TaskDetailScreen({ route, navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                  {p.label}
+                  {t(p.label)}
                 </Text>
               </TouchableOpacity>
             );
@@ -307,7 +310,7 @@ export default function TaskDetailScreen({ route, navigation }) {
             ]}
           >
             <Text style={{ color: !linkedRoutineId ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-              None
+              {t('None')}
             </Text>
           </TouchableOpacity>
           {routineBlocks.map((rb) => {
@@ -326,7 +329,7 @@ export default function TaskDetailScreen({ route, navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                  {rb.startTime} {rb.title}
+                  {rb.startTime} {t(rb.title)}
                 </Text>
               </TouchableOpacity>
             );
@@ -359,7 +362,7 @@ export default function TaskDetailScreen({ route, navigation }) {
                   fontWeight: '600',
                 }}
               >
-                {sub.title}
+                {t(sub.title)}
               </Text>
               <TouchableOpacity onPress={() => dispatch(deleteSubtask({ taskId: task.id, subtaskId: sub.id }))}>
                 <Text style={{ color: colors.textSecondary, fontWeight: '700', paddingHorizontal: 6 }}>✕</Text>
@@ -377,7 +380,7 @@ export default function TaskDetailScreen({ route, navigation }) {
               onSubmitEditing={handleAddSubtask}
             />
             <TouchableOpacity onPress={handleAddSubtask} style={[styles.subAddBtn, { backgroundColor: colors.surfaceContainer }]}>
-              <Text style={{ color: colors.primary, fontWeight: '800' }}>+ Add</Text>
+              <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('+ Add')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -388,7 +391,7 @@ export default function TaskDetailScreen({ route, navigation }) {
           accessibilityLabel={t('Notes')}
           style={[styles.notesInput, { color: colors.textPrimary, backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}
           multiline
-          placeholder="Execution notes, acceptance criteria, or links..."
+          placeholder={t('Execution notes, acceptance criteria, or links...')}
           placeholderTextColor={colors.textSecondary}
           value={notes}
           onChangeText={setNotes}
@@ -502,8 +505,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.3,
     marginTop: 12,
     marginBottom: 8,
   },

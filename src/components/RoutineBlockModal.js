@@ -39,14 +39,14 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
   useEffect(() => {
     if (visible) {
       if (initialBlock) {
-        setTitle(initialBlock.title || '');
+        setTitle(initialBlock.title ? t(initialBlock.title) : '');
         setStartTime(initialBlock.startTime || '09:00');
         setEndTime(initialBlock.endTime || '10:30');
         setColor(initialBlock.color || '#4F46E5');
         setType(initialBlock.type || 'focus');
         setDays(Array.isArray(initialBlock.days) ? initialBlock.days : []);
         setLinkedBoardId(initialBlock.linkedBoardId || null);
-        setNotes(initialBlock.notes || '');
+        setNotes(initialBlock.notes ? t(initialBlock.notes) : '');
         setNotifyAtStart(initialBlock.notifyAtStart !== false);
       } else {
         setTitle('');
@@ -84,16 +84,20 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
 
   const handleSave = () => {
     if (!isValidRange) return;
+    const trimmedTitle = title.trim();
+    const resolvedTitle = initialBlock && trimmedTitle === t(initialBlock.title) ? initialBlock.title : trimmedTitle;
+    const trimmedNotes = notes.trim();
+    const resolvedNotes = initialBlock && trimmedNotes === (initialBlock.notes ? t(initialBlock.notes) : '') ? (initialBlock.notes || '') : trimmedNotes;
     onSave({
       id: initialBlock?.id,
-      title: title.trim(),
+      title: resolvedTitle,
       startTime,
       endTime,
       color,
       type,
       days,
       linkedBoardId,
-      notes: notes.trim(),
+      notes: resolvedNotes,
       notifyAtStart,
     });
   };
@@ -112,11 +116,11 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Block Name</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('Block Name')}</Text>
             <TextInput
-              accessibilityLabel="Routine block name"
+              accessibilityLabel={t('Block Name')}
               style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
-              placeholder="e.g. Morning Brief, Break, Work with Tasks"
+              placeholder={t('e.g. Morning Brief, Break, Work with Tasks')}
               placeholderTextColor={colors.textSecondary}
               value={title}
               onChangeText={setTitle}
@@ -125,7 +129,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
             {/* Start / End Time Controls */}
             <View style={styles.timeRow}>
               <View style={[styles.timeCard, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}>
-                <Text style={[styles.smallLabel, { color: colors.textSecondary }]}>START (HH:MM)</Text>
+                <Text style={[styles.smallLabel, { color: colors.textSecondary }]}>{t('Start (HH:MM)')}</Text>
                 <TextInput
                   accessibilityLabel="Start time"
                   style={[styles.timeInput, { color: colors.textPrimary }]}
@@ -145,7 +149,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
               </View>
 
               <View style={[styles.timeCard, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}>
-                <Text style={[styles.smallLabel, { color: colors.textSecondary }]}>END (HH:MM)</Text>
+                <Text style={[styles.smallLabel, { color: colors.textSecondary }]}>{t('End (HH:MM)')}</Text>
                 <TextInput
                   accessibilityLabel="End time"
                   style={[styles.timeInput, { color: colors.textPrimary }]}
@@ -167,12 +171,12 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
 
             <Text style={[styles.durationPreview, { color: durationMins > 0 ? color : colors.danger }]}>
               {durationMins > 0
-                ? `Block duration: ${formatDurationLabel(durationMins)}`
-                : 'End time must be after start time'}
+                ? t('Block duration: {{duration}}', { duration: formatDurationLabel(durationMins) })
+                : t('End time must be after start time')}
             </Text>
 
             {/* Block Type */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Block Type</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('Block Type')}</Text>
             <View style={styles.wrapRow}>
               {ROUTINE_BLOCK_TYPES.map((bt) => {
                 const selected = type === bt.id;
@@ -193,7 +197,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
                     ]}
                   >
                     <Text style={{ color: selected ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                      {bt.label}
+                      {t(bt.label)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -201,7 +205,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
             </View>
 
             {/* Color Palette */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Block Color</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('Block Color')}</Text>
             <View style={styles.colorGrid}>
               {ROUTINE_COLORS.map((c) => {
                 const selected = color.toLowerCase() === c.hex.toLowerCase();
@@ -226,7 +230,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
 
             {/* Active Days */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-              Repeat Days (leave all unselected for Every Day)
+              {t('Repeat Days (leave all unselected for Every Day)')}
             </Text>
             <View style={styles.daysRow}>
               {WEEKDAYS.map((wd) => {
@@ -245,7 +249,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
                     ]}
                   >
                     <Text style={{ color: selected ? '#fff' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                      {wd.short}
+                      {t(wd.short)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -253,7 +257,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
             </View>
 
             {/* Linked Board */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Linked Task Board (Optional)</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('Linked Task Board (Optional)')}</Text>
             <View style={styles.wrapRow}>
               <TouchableOpacity
                 onPress={() => setLinkedBoardId(null)}
@@ -266,7 +270,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
                 ]}
               >
                 <Text style={{ color: !linkedBoardId ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                  None
+                  {t('None')}
                 </Text>
               </TouchableOpacity>
               {boards.map((b) => {
@@ -284,7 +288,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
                     ]}
                   >
                     <Text style={{ color: selected ? '#fff' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                      {b.name}
+                      {t(b.name)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -297,14 +301,14 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
               accessibilityLabel="Routine block notes"
               style={[styles.input, { height: 70, textAlignVertical: 'top', color: colors.textPrimary, backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
               multiline
-              placeholder="Optional checklist or goal for this time block..."
+              placeholder={t('Optional checklist or goal for this time block...')}
               placeholderTextColor={colors.textSecondary}
               value={notes}
               onChangeText={setNotes}
             />
 
             <View style={styles.switchRow}>
-              <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>Notify when block starts</Text>
+              <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>{t('Notify when block starts')}</Text>
               <Switch
                 value={notifyAtStart}
                 onValueChange={setNotifyAtStart}
@@ -327,7 +331,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
                 onPress={() => onDelete(initialBlock.id)}
                 style={[styles.deleteBtn, { borderColor: colors.danger }]}
               >
-                <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '700' }}>Delete Block</Text>
+                <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '700' }}>{t('Delete Block')}</Text>
               </TouchableOpacity>
             )}
           </ScrollView>
@@ -368,8 +372,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
     marginBottom: 6,
     marginTop: 10,
   },

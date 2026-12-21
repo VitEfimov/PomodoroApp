@@ -72,7 +72,7 @@ export default function TaskBoardScreen({ navigation }) {
       boardId: activeBoardId !== 'all' ? activeBoardId : (boards[0]?.id || 'work'),
     }));
     setQuickTitle('');
-    showToast(`Added "${trimmed}" (${formatDurationLabel(quickDuration)})`);
+    showToast(t('Added "{{title}}" ({{duration}})', { title: trimmed, duration: formatDurationLabel(quickDuration) }));
   };
 
   const handleRunTaskTimer = (task) => {
@@ -85,8 +85,8 @@ export default function TaskBoardScreen({ navigation }) {
     }));
     showToast(
       useTaskLengthAsTimer
-        ? `Running "${task.title}" (${formatDurationLabel(task.durationMinutes)})`
-        : `Running Pomodoro for "${task.title}"`
+        ? t('Running "{{title}}" ({{duration}})', { title: t(task.title), duration: formatDurationLabel(task.durationMinutes) })
+        : t('Running Pomodoro for "{{title}}"', { title: t(task.title) })
     );
     navigation.navigate('Focus');
   };
@@ -94,7 +94,7 @@ export default function TaskBoardScreen({ navigation }) {
   const handleToggleDone = (task) => {
     dispatch(toggleTaskComplete(task.id));
     if (!task.completed) {
-      showToast(`Completed "${task.title}"`, {
+      showToast(t('Completed "{{title}}"', { title: t(task.title) }), {
         actionLabel: t('Undo'),
         onAction: () => dispatch(toggleTaskComplete(task.id)),
       });
@@ -158,12 +158,12 @@ export default function TaskBoardScreen({ navigation }) {
             ]}
             numberOfLines={2}
           >
-            {item.title}
+            {t(item.title)}
           </Text>
           <View style={styles.taskMetaRow}>
             {board && (
               <View style={[styles.boardBadge, { backgroundColor: hexToRgba(board.color, 0.18) }]}>
-                <Text style={[styles.boardBadgeText, { color: board.color }]}>{board.name}</Text>
+                <Text style={[styles.boardBadgeText, { color: board.color }]}>{t(board.name)}</Text>
               </View>
             )}
             <View style={[styles.durBadge, { backgroundColor: colors.surfaceContainer }]}>
@@ -173,7 +173,7 @@ export default function TaskBoardScreen({ navigation }) {
             </View>
             {item.actualFocusMinutes > 0 && (
               <Text style={[styles.loggedText, { color: colors.textSecondary }]}>
-                Logged {formatDurationLabel(item.actualFocusMinutes)}
+                {t('Logged {{duration}}', { duration: formatDurationLabel(item.actualFocusMinutes) })}
               </Text>
             )}
             {subTotal > 0 && (
@@ -213,7 +213,7 @@ export default function TaskBoardScreen({ navigation }) {
           onPress={() => setBoardModalOpen(true)}
           style={[styles.newBoardBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
         >
-          <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>+ Board</Text>
+          <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>{t('+ Board')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -252,7 +252,7 @@ export default function TaskBoardScreen({ navigation }) {
               >
                 <View style={[styles.colorDotSmall, { backgroundColor: active ? '#fff' : b.color }]} />
                 <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
-                  {b.name} ({count})
+                  {t(b.name)} ({count})
                 </Text>
               </TouchableOpacity>
             );
@@ -314,9 +314,9 @@ export default function TaskBoardScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={[styles.emptyBox, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No active tasks</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('No active tasks')}</Text>
             <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              Add a task above with its estimated length and tap ▶ to run it as your focus timer.
+              {t('Add a task above with its estimated length and tap ▶ to run it as your focus timer.')}
             </Text>
           </View>
         }
@@ -343,11 +343,11 @@ export default function TaskBoardScreen({ navigation }) {
       <Modal visible={boardModalOpen} transparent animationType="fade" onRequestClose={() => setBoardModalOpen(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalBox, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Create Board</Text>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('Create Board')}</Text>
             <TextInput
-              accessibilityLabel="New board name"
+              accessibilityLabel={t('Create Board')}
               style={[styles.modalInput, { color: colors.textPrimary, backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
-              placeholder="Board name (e.g. Deep Work, Side Project)"
+              placeholder={t('Board name (e.g. Deep Work, Side Project)')}
               placeholderTextColor={colors.textSecondary}
               value={newBoardName}
               onChangeText={setNewBoardName}
@@ -370,10 +370,10 @@ export default function TaskBoardScreen({ navigation }) {
             </View>
             <View style={styles.modalBtns}>
               <TouchableOpacity onPress={() => setBoardModalOpen(false)} style={[styles.modalBtn, { backgroundColor: colors.surfaceContainer }]}>
-                <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>Cancel</Text>
+                <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{t('Cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={handleCreateBoard} style={[styles.modalBtn, { backgroundColor: colors.primary }]}>
-                <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Create</Text>
+                <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{t('Create')}</Text>
               </TouchableOpacity>
             </View>
           </View>

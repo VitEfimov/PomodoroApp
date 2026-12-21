@@ -29,18 +29,18 @@ export default function WidgetPreviewCard() {
 
   const handlePin = async () => {
     if (Platform.OS !== 'android') {
-      showToast('Android Home Screen Widget pinning is available on Android devices.');
+      showToast(t('Android Home Screen Widget pinning is available on Android devices.'));
       return;
     }
     const ok = await pinPomodoroHomeWidget();
-    showToast(ok ? 'Widget pin request sent to launcher!' : 'Add Cadence from your Android Widgets tray.');
+    showToast(ok ? t('Widget pin request sent to launcher!') : t('Add Cadence from your Android Widgets tray.'));
   };
 
   return (
     <View style={[styles.wrapper, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
       <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('Home Screen Widget')}</Text>
       <Text style={[styles.sub, { color: colors.textSecondary }]}>
-        Live preview of your 4×2 Pomodoro + Daily Routine widget
+        {t('Live preview of your 4×2 Pomodoro + Daily Routine widget')}
       </Text>
 
       {/* Mock Android 4x2 Widget Preview */}
@@ -56,15 +56,15 @@ export default function WidgetPreviewCard() {
         <View style={styles.widgetTop}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.widgetMode, { color: colors.primary }]}>
-              {snapshot.timer.mode === 'focus' ? 'FOCUS TIMER' : 'BREAK'}
-              {snapshot.timer.isActive ? ' · RUNNING' : ' · READY'}
+              {snapshot.timer.mode === 'focus' ? t('Focus Timer') : t('Break')}
+              {snapshot.timer.isActive ? ` · ${t('Running')}` : ` · ${t('Ready')}`}
             </Text>
             <Text style={[styles.widgetTime, { color: colors.textPrimary }]}>
               {formatMMSS(snapshot.timer.remainingSec)}
             </Text>
             {snapshot.timer.activeLabel && (
               <Text style={[styles.widgetActiveLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                {snapshot.timer.activeLabel}
+                {t(snapshot.timer.activeLabel)}
               </Text>
             )}
           </View>
@@ -92,10 +92,10 @@ export default function WidgetPreviewCard() {
           >
             <View style={{ flex: 1 }}>
               <Text style={[styles.routineTag, { color: blockColor }]}>
-                {snapshot.routine.status === 'active' ? 'NOW' : 'NEXT'} · {snapshot.routine.timeRange}
+                {snapshot.routine.status === 'active' ? t('Now') : t('Next')} · {snapshot.routine.timeRange}
               </Text>
               <Text style={[styles.routineTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                {snapshot.routine.title}
+                {t(snapshot.routine.title)}
               </Text>
             </View>
             <Text style={[styles.routineDur, { color: blockColor }]}>{snapshot.routine.remainingMinutes}m</Text>
@@ -105,8 +105,8 @@ export default function WidgetPreviewCard() {
         <View style={styles.widgetFooter}>
           <Text style={[styles.footerText, { color: colors.textSecondary }]} numberOfLines={1}>
             {snapshot.nextTask
-              ? `Next Task: ${snapshot.nextTask.title} (${snapshot.nextTask.durationMinutes}m)`
-              : 'All tasks complete'}
+              ? t('Next Task: {{title}} ({{minutes}}m)', { title: t(snapshot.nextTask.title), minutes: snapshot.nextTask.durationMinutes })
+              : t('All tasks complete')}
           </Text>
           <Text style={[styles.footerStats, { color: colors.primary }]}>
             {snapshot.stats.todayMinutes}/{snapshot.stats.dailyGoalMinutes}m

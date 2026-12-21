@@ -143,9 +143,9 @@ export default function PomodoroSettingsModal() {
             </View>
 
             <View style={styles.row}>
-              <Text style={[styles.label, { color: colors.textPrimary }]}>{t('Daily Focus Goal')} (min)</Text>
+              <Text style={[styles.label, { color: colors.textPrimary }]}>{t('Daily Focus Goal (min)')}</Text>
               <TextInput
-                accessibilityLabel={t('Daily Focus Goal')}
+                accessibilityLabel={t('Daily Focus Goal (min)')}
                 style={[styles.numInput, { color: colors.textPrimary, backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
                 keyboardType="numeric"
                 value={dailyGoalMin}
@@ -323,8 +323,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   chip: {

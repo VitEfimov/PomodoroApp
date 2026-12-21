@@ -75,10 +75,10 @@ export default function RoutineScreen({ navigation }) {
   const handleSaveBlock = (payload) => {
     if (payload.id) {
       dispatch(updateRoutineBlock(payload));
-      showToast(`Updated "${payload.title}"`);
+      showToast(t('Updated "{{title}}"', { title: payload.title }));
     } else {
       dispatch(addRoutineBlock(payload));
-      showToast(`Added "${payload.title}"`);
+      showToast(t('Added "{{title}}"', { title: payload.title }));
     }
     setModalVisible(false);
   };
@@ -86,7 +86,7 @@ export default function RoutineScreen({ navigation }) {
   const handleDeleteBlock = (id) => {
     dispatch(deleteRoutineBlock(id));
     setModalVisible(false);
-    showToast('Routine block deleted');
+    showToast(t('Routine block deleted'));
   };
 
   const handleRunInTimer = (block) => {
@@ -100,7 +100,7 @@ export default function RoutineScreen({ navigation }) {
       isBreak: block.type === 'break',
       autoStart: true,
     }));
-    showToast(`Started timer: ${block.title} (${formatDurationLabel(mins)})`);
+    showToast(t('Started timer: {{title}} ({{duration}})', { title: t(block.title), duration: formatDurationLabel(mins) }));
     navigation.navigate('Focus');
   };
 
@@ -149,24 +149,24 @@ export default function RoutineScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <Text style={[styles.blockTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+        <Text style={[styles.blockTitle, { color: colors.textPrimary }]}>{t(item.title)}</Text>
 
         {!!item.notes && (
           <Text style={[styles.blockNotes, { color: colors.textSecondary }]} numberOfLines={2}>
-            {item.notes}
+            {t(item.notes)}
           </Text>
         )}
 
         <View style={styles.metaChipsRow}>
           <View style={[styles.metaChip, { backgroundColor: colors.bgCard }]}>
             <Text style={[styles.metaChipText, { color: colors.textSecondary }]}>
-              {String(item.type || 'focus').toUpperCase()}
+              {t(String(item.type || 'focus').replace(/^./, (c) => c.toUpperCase()))}
             </Text>
           </View>
           {linkedBoard && (
             <View style={[styles.metaChip, { backgroundColor: hexToRgba(linkedBoard.color, 0.18) }]}>
               <Text style={[styles.metaChipText, { color: linkedBoard.color }]}>
-                Board: {linkedBoard.name}
+                {t('Board: {{name}}', { name: t(linkedBoard.name) })}
               </Text>
             </View>
           )}
@@ -211,13 +211,13 @@ export default function RoutineScreen({ navigation }) {
       <View style={[styles.overviewCard, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
         <View style={styles.overviewStats}>
           <Text style={[styles.overviewText, { color: colors.textPrimary }]}>
-            Focus: <Text style={{ color: colors.primary }}>{formatDurationLabel(summary.focusMinutes)}</Text>
+            {t('Focus')}: <Text style={{ color: colors.primary }}>{formatDurationLabel(summary.focusMinutes)}</Text>
           </Text>
           <Text style={[styles.overviewText, { color: colors.textPrimary }]}>
-            Breaks: <Text style={{ color: '#10B981' }}>{formatDurationLabel(summary.breakMinutes)}</Text>
+            {t('Breaks')}: <Text style={{ color: '#10B981' }}>{formatDurationLabel(summary.breakMinutes)}</Text>
           </Text>
           <Text style={[styles.overviewText, { color: colors.textSecondary }]}>
-            {summary.blockCount} blocks
+            {t('{{count}} blocks', { count: summary.blockCount })}
           </Text>
         </View>
         <View style={[styles.segmentBar, { backgroundColor: colors.surfaceContainer }]}>
@@ -266,7 +266,7 @@ export default function RoutineScreen({ navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                  {wd.short}{isToday ? ' •' : ''}
+                  {t(wd.short)}{isToday ? ' •' : ''}
                 </Text>
               </TouchableOpacity>
             );
@@ -284,7 +284,7 @@ export default function RoutineScreen({ navigation }) {
                 key={tpl.id}
                 onPress={() => {
                   dispatch(applyRoutineTemplate(tpl.id));
-                  showToast(`Applied "${tpl.name}" template`);
+                  showToast(t('Applied "{{name}}" template', { name: t(tpl.name) }));
                 }}
                 style={[
                   styles.tplChip,
@@ -295,7 +295,7 @@ export default function RoutineScreen({ navigation }) {
                 ]}
               >
                 <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                  {tpl.name}
+                  {t(tpl.name)}
                 </Text>
               </TouchableOpacity>
             );
@@ -312,9 +312,9 @@ export default function RoutineScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={[styles.emptyBox, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No routine blocks for this day</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('No routine blocks for this day')}</Text>
             <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              Tap "+ Add Block" or choose a template above to build your color-coded schedule.
+              {t('Tap "+ Add Block" or choose a template above to build your color-coded schedule.')}
             </Text>
           </View>
         }
@@ -428,7 +428,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 10,
     fontWeight: '800',
-    textTransform: 'uppercase',
   },
   runBtn: {
     width: 34,
