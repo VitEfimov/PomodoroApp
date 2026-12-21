@@ -394,10 +394,28 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
     assert.match(pluginJs, /PomodoroWidgetProvider/, 'Expo config plugin must register PomodoroWidgetProvider');
   });
 
-  test('5. Project Integrity: migrated audio assets, EN/RU locale parity, and zero broken relative imports', () => {
+  test('5. Project Integrity: migrated audio assets, 10-language locale parity, and zero broken relative imports', () => {
+    const expectedLocales = ['en', 'ru', 'es', 'zh', 'ja', 'hi', 'fr', 'de', 'it', 'ko'];
     const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/en.json'), 'utf8'));
-    const ru = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/ru.json'), 'utf8'));
-    assert.deepStrictEqual(Object.keys(en).sort(), Object.keys(ru).sort(), 'EN and RU locale keys must match 100%');
+    const enKeys = Object.keys(en).sort();
+    for (const code of expectedLocales) {
+      const data = JSON.parse(fs.readFileSync(path.join(ROOT, `src/locales/${code}.json`), 'utf8'));
+      assert.deepStrictEqual(Object.keys(data).sort(), enKeys, `Locale ${code}.json keys must match en.json 100%`);
+      for (const k of enKeys) {
+        assert.ok(typeof data[k] === 'string' && data[k].trim().length > 0, `Locale ${code}.json key "${k}" must be non-empty`);
+      }
+    }
+
+    const themeMod = loadModule('src/features/themeSlice.js');
+    let tState = themeMod.default(undefined, { type: '@@INIT' });
+    for (const code of expectedLocales) {
+      tState = themeMod.default(tState, themeMod.setLanguage(code));
+      assert.strictEqual(tState.language, code, `themeSlice.setLanguage must accept "${code}"`);
+    }
+    tState = themeMod.default(tState, themeMod.setLanguage('zh-CN'));
+    assert.strictEqual(tState.language, 'zh');
+    tState = themeMod.default(tState, themeMod.setLanguage('xx'));
+    assert.strictEqual(tState.language, 'en');
 
     const audioDir = path.join(ROOT, 'assets/audio');
     const audioFiles = fs.readdirSync(audioDir);

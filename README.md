@@ -1,6 +1,6 @@
-# PomodoroRoutine App
+# Cadence
 
-Standalone Expo / React Native app migrated from `TaskManagerRedux` combining:
+Standalone Expo / React Native app (Android package `com.vitvalef.cadence`) combining:
 
 1. **Pomodoro Focus Engine** (`src/screens/PomodoroScreen.js`, `src/features/pomodoroSlice.js`, `src/utils/pomodoroManager.js`)
    - Focus, Short Break, and automatic **Long Break** after every *N* sessions
@@ -23,3 +23,12 @@ npm install
 npm test
 npm run android   # or: npm start / npm run web
 ```
+
+## Building Android APKs with GitHub Actions
+
+The workflow at `.github/workflows/build-android-apk.yml` automatically builds installable **Cadence** APK files:
+
+- **Automatic builds**: runs on every push to `main` and uploads `Cadence-v<version>-release.apk` as a workflow artifact.
+- **Manual builds**: open **Actions → Build Cadence Android APK → Run workflow** to choose `release` or `debug` and target CPU architectures.
+- **GitHub Releases**: push a version tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) to automatically create a GitHub Release with the APK attached.
+- **Optional custom signing**: add repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to sign release APKs with your own keystore (otherwise the default installable signing config is used).

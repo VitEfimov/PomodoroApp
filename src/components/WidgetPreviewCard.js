@@ -33,7 +33,7 @@ export default function WidgetPreviewCard() {
       return;
     }
     const ok = await pinPomodoroHomeWidget();
-    showToast(ok ? 'Widget pin request sent to launcher!' : 'Add PomodoroRoutine from your Android Widgets tray.');
+    showToast(ok ? 'Widget pin request sent to launcher!' : 'Add Cadence from your Android Widgets tray.');
   };
 
   return (

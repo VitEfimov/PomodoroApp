@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
-import i18n from '../i18n';
+import i18n, { SUPPORTED_LANGUAGES } from '../i18n';
 import { useTheme } from '../styles/ThemeContext';
 import {
   setSourceColor,
@@ -264,13 +264,10 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          <View style={styles.toggleRow}>
-            <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{t('Language')}</Text>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {[
-                { code: 'en', label: 'English' },
-                { code: 'ru', label: 'Русский' },
-              ].map((l) => {
+          <View style={styles.languageSection}>
+            <Text style={[styles.toggleTitle, { color: colors.textPrimary, marginBottom: 8 }]}>{t('Language')}</Text>
+            <View style={styles.languageGrid}>
+              {SUPPORTED_LANGUAGES.map((l) => {
                 const active = theme.language === l.code;
                 return (
                   <TouchableOpacity
@@ -396,6 +393,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 9,
+  },
+  languageSection: {
+    paddingVertical: 10,
+  },
+  languageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   backupBtn: {
     paddingVertical: 12,

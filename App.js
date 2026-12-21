@@ -14,7 +14,7 @@ import { initializeNotifications, syncRoutineBlockNotifications } from './src/ut
 import { hydratePomodoroState, POMODORO_STORAGE_KEY } from './src/features/pomodoroSlice';
 import { hydrateRoutineState, ROUTINE_STORAGE_KEY } from './src/features/routineSlice';
 import { hydrateTaskState, TASK_STORAGE_KEY } from './src/features/taskSlice';
-import { hydrateThemeState, THEME_STORAGE_KEY } from './src/features/themeSlice';
+import { hydrateThemeState, setLanguage, THEME_STORAGE_KEY } from './src/features/themeSlice';
 import AppNavigator from './src/navigation/AppNavigator';
 
 function BootstrapApp() {
@@ -40,6 +40,8 @@ function BootstrapApp() {
           if (parsedTheme?.language) {
             i18n.changeLanguage(parsedTheme.language).catch(() => {});
           }
+        } else if (i18n.language && i18n.language !== 'en') {
+          dispatch(setLanguage(i18n.language));
         }
         if (map[POMODORO_STORAGE_KEY]) {
           dispatch(hydratePomodoroState(JSON.parse(map[POMODORO_STORAGE_KEY])));

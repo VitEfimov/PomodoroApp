@@ -29,7 +29,7 @@ module.exports = function withPomodoroWidget(config) {
       $: {
         'android:name': 'expo.modules.pomodorowidget.PomodoroWidgetProvider',
         'android:exported': 'true',
-        'android:label': 'Pomodoro & Daily Routine',
+        'android:label': 'Cadence — Focus & Routine',
       },
       'intent-filter': [
         {

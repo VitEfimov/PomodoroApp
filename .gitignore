@@ -1,7 +1,8 @@
 node_modules/
 .expo/
 dist/
-android/
-ios/
+/android/
+/ios/
+/build-artifacts/
 *.log
 .DS_Store

@@ -1,0 +1,168 @@
+name: Build Cadence Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK build variant'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+      architectures:
+        description: 'Target Android CPU architectures'
+        required: true
+        default: 'arm64-v8a,armeabi-v7a'
+        type: choice
+        options:
+          - 'arm64-v8a,armeabi-v7a'
+          - 'armeabi-v7a,arm64-v8a,x86,x86_64'
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Cadence APK (${{ github.event.inputs.build_type || 'release' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Resolve build metadata
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
+          ARCHS="${{ github.event.inputs.architectures || 'arm64-v8a,armeabi-v7a' }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          echo "archs=$ARCHS" >> "$GITHUB_OUTPUT"
+          echo "Building Cadence v$VERSION ($BUILD_TYPE) for [$ARCHS]"
+
+      - name: Prebuild Android native project
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Tune Gradle JVM memory for CI
+        shell: bash
+        run: |
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
+
+      - name: Build Android APK
+        shell: bash
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.meta.outputs.build_type }}" = "debug" ]; then
+            ./gradlew assembleDebug \
+              -PreactNativeArchitectures="${{ steps.meta.outputs.archs }}" \
+              --no-daemon
+          else
+            ./gradlew assembleRelease \
+              -PreactNativeArchitectures="${{ steps.meta.outputs.archs }}" \
+              --no-daemon
+          fi
+
+      - name: Prepare APK artifact (and sign with release keystore if configured)
+        id: apk
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p build-artifacts
+          BUILD_TYPE="${{ steps.meta.outputs.build_type }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            SRC_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          else
+            SRC_APK="android/app/build/outputs/apk/release/app-release.apk"
+          fi
+
+          if [ ! -f "$SRC_APK" ]; then
+            echo "Expected APK not found at $SRC_APK"
+            exit 1
+          fi
+
+          OUT_NAME="Cadence-v${VERSION}-${BUILD_TYPE}.apk"
+          OUT_APK="build-artifacts/${OUT_NAME}"
+          cp "$SRC_APK" "$OUT_APK"
+
+          if [ "$BUILD_TYPE" = "release" ] && [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "Signing release APK with repository keystore..."
+            echo "$KEYSTORE_B64" | base64 --decode > /tmp/cadence-release.keystore
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+            "$APKSIGNER" sign \
+              --ks /tmp/cadence-release.keystore \
+              --ks-pass "pass:${KEYSTORE_PASS}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --key-pass "pass:${KEY_PASS}" \
+              --out "${OUT_APK}.signed" \
+              "$OUT_APK"
+            mv "${OUT_APK}.signed" "$OUT_APK"
+            "$APKSIGNER" verify --verbose "$OUT_APK"
+            rm -f /tmp/cadence-release.keystore
+          else
+            echo "Using default Gradle signing config (installable APK)."
+          fi
+
+          ls -lh "$OUT_APK"
+          echo "apk_path=$OUT_APK" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$OUT_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-v${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.build_type }}-apk
+          path: ${{ steps.apk.outputs.apk_path }}
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.apk.outputs.apk_path }}
+          generate_release_notes: true

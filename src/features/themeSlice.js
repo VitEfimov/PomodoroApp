@@ -16,6 +16,19 @@ export const THEME_COLOR_PRESETS = [
   { name: 'Monochrome', hex: '#52525B' },
 ];
 
+export const SUPPORTED_LANGUAGE_CODES = [
+  'en',
+  'ru',
+  'es',
+  'zh',
+  'ja',
+  'hi',
+  'fr',
+  'de',
+  'it',
+  'ko',
+];
+
 const STORAGE_KEY = 'pomodoro_app_theme_v1';
 
 const initialState = {
@@ -23,7 +36,7 @@ const initialState = {
   themeMode: 'dark', // 'dark' | 'light' | 'contrast' | 'system'
   timeFormat: '12h', // '12h' | '24h'
   hapticsEnabled: true,
-  language: 'en', // 'en' | 'ru'
+  language: 'en', // 'en' | 'ru' | 'es' | 'zh' | 'ja' | 'hi' | 'fr' | 'de' | 'it' | 'ko'
 };
 
 const persist = (state) => {
@@ -57,7 +70,8 @@ const themeSlice = createSlice({
       persist(state);
     },
     setLanguage: (state, action) => {
-      state.language = action.payload === 'ru' ? 'ru' : 'en';
+      const code = typeof action.payload === 'string' ? action.payload.toLowerCase().split(/[-_]/)[0] : 'en';
+      state.language = SUPPORTED_LANGUAGE_CODES.includes(code) ? code : 'en';
       persist(state);
     },
   },

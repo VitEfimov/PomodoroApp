@@ -1,0 +1,58 @@
+package expo.modules.pomodorowidget
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+
+class PomodoroAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val title = intent.getStringExtra("title") ?: "Pomodoro complete"
+        val body = intent.getStringExtra("body") ?: "Session finished!"
+        val channelId = intent.getStringExtra("channelId") ?: "pomodoro_alerts_v1"
+        val requestCode = intent.getIntExtra("requestCode", 9001)
+
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = powerManager?.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+            "Cadence::AlarmWakeLock"
+        )
+        try {
+            wakeLock?.acquire(4000)
+        } catch (e: Exception) {}
+
+        var iconResId = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
+        if (iconResId == 0) {
+            iconResId = context.resources.getIdentifier("ic_launcher", "mipmap", context.packageName)
+        }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        launchIntent?.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val pi = PendingIntent.getActivity(
+            context,
+            requestCode,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(iconResId)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(requestCode, notification)
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        }
+    }
+}

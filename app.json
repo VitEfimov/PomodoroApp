@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "PomodoroRoutine",
+    "name": "Cadence",
     "description": "Pomodoro focus timer, customizable color-coded daily routine manager, task board with task-length execution timers, and home screen widget.",
-    "slug": "pomodoro-routine-app",
+    "slug": "cadence",
     "version": "1.0.0",
-    "scheme": "pomodororoutine",
+    "scheme": "cadence",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -17,7 +17,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vitvalef.pomodororoutine",
+      "bundleIdentifier": "com.vitvalef.cadence",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio",
@@ -32,7 +32,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.vitvalef.pomodororoutine",
+      "package": "com.vitvalef.cadence",
       "backgroundColor": "#121212",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -44,8 +44,8 @@
       ]
     },
     "web": {
-      "name": "PomodoroRoutine",
-      "shortName": "Pomodoro",
+      "name": "Cadence",
+      "shortName": "Cadence",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
