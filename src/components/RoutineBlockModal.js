@@ -10,6 +10,7 @@ import {
   Modal,
 } from 'react-native';
 import { useSelector } from 'react-redux';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../styles/ThemeContext';
 import {
@@ -24,6 +25,7 @@ import {
 export default function RoutineBlockModal({ visible, initialBlock, onClose, onSave, onDelete }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const boards = useSelector((s) => s.taskReducer?.boards || []);
 
   const [title, setTitle] = useState('');
@@ -105,7 +107,7 @@ export default function RoutineBlockModal({ visible, initialBlock, onClose, onSa
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.bgCard, borderColor: colors.borderColor, paddingBottom: Math.max(insets.bottom, 16) + 6 }]}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
               {initialBlock ? t('Edit Block') : t('Add Block')}

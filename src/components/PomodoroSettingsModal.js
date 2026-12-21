@@ -10,6 +10,7 @@ import {
   Modal,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../styles/ThemeContext';
 import {
@@ -22,6 +23,7 @@ export default function PomodoroSettingsModal() {
   const dispatch = useDispatch();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const pomo = useSelector((s) => s.pomodoroReducer);
 
   const [focusMin, setFocusMin] = useState('25');
@@ -85,7 +87,7 @@ export default function PomodoroSettingsModal() {
       onRequestClose={close}
     >
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.bgCard, borderColor: colors.borderColor, paddingBottom: Math.max(insets.bottom, 16) + 6 }]}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{t('Pomodoro Settings')}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={close} style={styles.closeBtn}>

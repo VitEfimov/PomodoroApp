@@ -134,7 +134,7 @@ export default function TaskDetailScreen({ route, navigation }) {
   const progressPct = Math.min(100, Math.round(((task.actualFocusMinutes || 0) / parsedDuration) * 100));
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top', 'bottom']}>
       {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity accessibilityRole="button" onPress={handleSaveAndBack} style={styles.backBtn}>

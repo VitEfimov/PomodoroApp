@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useState, useRef, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ToastContext = createContext({ showToast: () => {} });
 
 export function ToastProvider({ children }) {
+  const insets = useSafeAreaInsets();
   const [toast, setToast] = useState(null);
   const timerRef = useRef(null);
 
@@ -29,7 +31,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast, hideToast }}>
       {children}
       {toast && (
-        <View style={styles.container} pointerEvents="box-none">
+        <View style={[styles.container, { bottom: 76 + Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
           <View style={styles.pill} accessibilityLiveRegion="polite">
             <Text style={styles.message} numberOfLines={2}>{toast.message}</Text>
             {toast.actionLabel && toast.onAction && (
