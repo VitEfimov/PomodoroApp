@@ -388,9 +388,21 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
       path.join(ROOT, 'modules/expo-pomodoro-widget/app.plugin.js'),
       'utf8'
     );
+    const infoXml = fs.readFileSync(
+      path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/res/xml/widget_pomodoro_info.xml'),
+      'utf8'
+    );
+    const audioKt = fs.readFileSync(
+      path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/java/expo/modules/pomodorowidget/PomodoroAudioManager.kt'),
+      'utf8'
+    );
     assert.match(providerKt, /setChronometerCountDown/, 'Widget provider must support live countdown Chronometer');
     assert.match(providerKt, /widget_routine_stripe/, 'Widget provider must color-code the active daily routine stripe');
     assert.match(layoutXml, /widget_play_pause_btn/, 'Widget layout must include Play/Pause control');
+    assert.doesNotMatch(layoutXml, /<View[\s>]/, 'Widget layout must not use non-@RemoteView <View> tags');
+    assert.match(infoXml, /android:previewLayout=/, 'Widget info must include previewLayout for Android 12+ launchers');
+    assert.match(infoXml, /android:previewImage=/, 'Widget info must include previewImage fallback');
+    assert.match(audioKt, /USAGE_ASSISTANCE_NAVIGATION_GUIDANCE/, 'Android audio manager must route alerts over Android Auto navigation guidance channel');
     assert.match(pluginJs, /PomodoroWidgetProvider/, 'Expo config plugin must register PomodoroWidgetProvider');
   });
 
