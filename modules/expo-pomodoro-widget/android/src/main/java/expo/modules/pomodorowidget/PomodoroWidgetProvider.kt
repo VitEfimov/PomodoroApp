@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -23,7 +24,29 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        try {
+            updateWidget(context, appWidgetManager, appWidgetId)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     companion object {
+        private fun immutableFlags(): Int {
+            var flags = PendingIntent.FLAG_UPDATE_CURRENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                flags = flags or PendingIntent.FLAG_IMMUTABLE
+            }
+            return flags
+        }
+
         private fun formatMMSS(totalSec: Int): String {
             val clamped = totalSec.coerceAtLeast(0)
             val mins = clamped / 60
@@ -44,15 +67,20 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
             val isDark = snapshot.optBoolean("isDark", true)
             val accentColor = safeParseColor(snapshot.optString("accentColor", "#4F46E5"), Color.parseColor("#4F46E5"))
 
-            val views = RemoteViews(context.packageName, R.layout.widget_pomodoro_layout)
-            views.setInt(
-                R.id.widget_root,
-                "setBackgroundResource",
-                if (isDark) R.drawable.widget_bg_dark else R.drawable.widget_bg_light
-            )
-
+            val bgColor = if (isDark) Color.parseColor("#14141E") else Color.parseColor("#FFFFFF")
+            val cardBgColor = if (isDark) Color.parseColor("#222234") else Color.parseColor("#F1F5F9")
+            val resetBgColor = if (isDark) Color.parseColor("#262638") else Color.parseColor("#E2E8F0")
             val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
             val textSecondary = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#475569")
+
+            val views = RemoteViews(context.packageName, R.layout.widget_pomodoro_layout)
+
+            // Tint shape ImageViews via setColorFilter (100% RemoteViews-safe across all Android launchers)
+            views.setInt(R.id.widget_bg, "setColorFilter", bgColor)
+            views.setInt(R.id.widget_play_pause_bg, "setColorFilter", accentColor)
+            views.setInt(R.id.widget_reset_bg, "setColorFilter", resetBgColor)
+            views.setInt(R.id.widget_routine_card_bg_img, "setColorFilter", cardBgColor)
+            views.setTextColor(R.id.widget_reset_icon, textPrimary)
 
             val timer = snapshot.optJSONObject("timer")
             val mode = timer?.optString("mode", "focus") ?: "focus"
@@ -62,10 +90,10 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
             val activeLabel = timer?.optString("activeLabel", "") ?: ""
 
             val modeLabel = when (mode) {
-                "shortBreak" -> "SHORT BREAK"
-                "longBreak" -> "LONG BREAK"
-                else -> "FOCUS TIMER"
-            } + if (isActive) " · RUNNING" else " · READY"
+                "shortBreak" -> "Short Break"
+                "longBreak" -> "Long Break"
+                else -> "Focus Timer"
+            } + if (isActive) " · Running" else " · Ready"
 
             views.setTextViewText(R.id.widget_mode_label, modeLabel)
             views.setTextColor(R.id.widget_mode_label, accentColor)
@@ -93,40 +121,30 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
             }
 
             // Play / Pause & Reset buttons
-            views.setTextViewText(R.id.widget_play_pause_btn, if (isActive) "❚❚" else "▶")
+            views.setTextViewText(R.id.widget_play_pause_icon, if (isActive) "❚❚" else "▶")
             val toggleIntent = Intent(context, PomodoroWidgetActionReceiver::class.java).apply {
                 action = PomodoroWidgetActionReceiver.ACTION_TOGGLE_TIMER
             }
-            val togglePi = PendingIntent.getBroadcast(
-                context,
-                101,
-                toggleIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            val togglePi = PendingIntent.getBroadcast(context, 101, toggleIntent, immutableFlags())
             views.setOnClickPendingIntent(R.id.widget_play_pause_btn, togglePi)
 
             val resetIntent = Intent(context, PomodoroWidgetActionReceiver::class.java).apply {
                 action = PomodoroWidgetActionReceiver.ACTION_RESET_TIMER
             }
-            val resetPi = PendingIntent.getBroadcast(
-                context,
-                102,
-                resetIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            val resetPi = PendingIntent.getBroadcast(context, 102, resetIntent, immutableFlags())
             views.setOnClickPendingIntent(R.id.widget_reset_btn, resetPi)
 
             // Colored Daily Routine Block Row
             val routine = snapshot.optJSONObject("routine")
             if (routine != null) {
                 val blockColor = safeParseColor(routine.optString("color", "#4F46E5"), accentColor)
-                val statusTag = if (routine.optString("status") == "active") "NOW" else "NEXT"
+                val statusTag = if (routine.optString("status") == "active") "Now" else "Next"
                 val timeRange = routine.optString("timeRange", "")
                 val blockTitle = routine.optString("title", "Daily Routine")
                 val remMin = routine.optInt("remainingMinutes", 0)
 
                 views.setViewVisibility(R.id.widget_routine_container, View.VISIBLE)
-                views.setInt(R.id.widget_routine_stripe, "setBackgroundColor", blockColor)
+                views.setInt(R.id.widget_routine_stripe, "setColorFilter", blockColor)
                 views.setTextViewText(R.id.widget_routine_time, "$statusTag · $timeRange")
                 views.setTextColor(R.id.widget_routine_time, blockColor)
                 views.setTextViewText(R.id.widget_routine_title, blockTitle)
@@ -156,12 +174,7 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
             // Tap root to open the app
             val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             if (launchIntent != null) {
-                val launchPi = PendingIntent.getActivity(
-                    context,
-                    100,
-                    launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
+                val launchPi = PendingIntent.getActivity(context, 100, launchIntent, immutableFlags())
                 views.setOnClickPendingIntent(R.id.widget_root, launchPi)
             }
 

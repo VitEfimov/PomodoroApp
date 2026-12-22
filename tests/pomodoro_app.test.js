@@ -384,12 +384,20 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
       path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/res/layout/widget_pomodoro_layout.xml'),
       'utf8'
     );
-    const pluginJs = fs.readFileSync(
-      path.join(ROOT, 'modules/expo-pomodoro-widget/app.plugin.js'),
+    const manifestXml = fs.readFileSync(
+      path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/AndroidManifest.xml'),
       'utf8'
     );
     const infoXml = fs.readFileSync(
       path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/res/xml/widget_pomodoro_info.xml'),
+      'utf8'
+    );
+    const previewLayoutXml = fs.readFileSync(
+      path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/res/layout/widget_pomodoro_preview.xml'),
+      'utf8'
+    );
+    const previewDrawableXml = fs.readFileSync(
+      path.join(ROOT, 'modules/expo-pomodoro-widget/android/src/main/res/drawable/widget_preview_pomodoro.xml'),
       'utf8'
     );
     const audioKt = fs.readFileSync(
@@ -400,10 +408,12 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
     assert.match(providerKt, /widget_routine_stripe/, 'Widget provider must color-code the active daily routine stripe');
     assert.match(layoutXml, /widget_play_pause_btn/, 'Widget layout must include Play/Pause control');
     assert.doesNotMatch(layoutXml, /<View[\s>]/, 'Widget layout must not use non-@RemoteView <View> tags');
-    assert.match(infoXml, /android:previewLayout=/, 'Widget info must include previewLayout for Android 12+ launchers');
-    assert.match(infoXml, /android:previewImage=/, 'Widget info must include previewImage fallback');
+    assert.doesNotMatch(previewLayoutXml, /<Chronometer[\s>]/, 'Static widget preview layout must not contain Chronometer');
+    assert.match(previewDrawableXml, /<vector[\s>]/, 'Widget previewImage must be a vector with explicit intrinsic size');
+    assert.match(infoXml, /android:previewLayout="@layout\/widget_pomodoro_preview"/, 'Widget info must point previewLayout to static preview XML');
+    assert.match(infoXml, /android:previewImage="@drawable\/widget_preview_pomodoro"/, 'Widget info must include previewImage fallback');
     assert.match(audioKt, /USAGE_ASSISTANCE_NAVIGATION_GUIDANCE/, 'Android audio manager must route alerts over Android Auto navigation guidance channel');
-    assert.match(pluginJs, /PomodoroWidgetProvider/, 'Expo config plugin must register PomodoroWidgetProvider');
+    assert.match(manifestXml, /PomodoroWidgetProvider/, 'Module AndroidManifest must register PomodoroWidgetProvider');
   });
 
   test('5. Project Integrity: migrated audio assets, 10-language locale parity, and zero broken relative imports', () => {

@@ -9,7 +9,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_pomodoro_layout"
     android:previewImage="@drawable/widget_preview_pomodoro"
-    android:previewLayout="@layout/widget_pomodoro_layout"
+    android:previewLayout="@layout/widget_pomodoro_preview"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_pomodoro_desc" />

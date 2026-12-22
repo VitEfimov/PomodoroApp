@@ -1,10 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#14141E" />
-            <corners android:radius="20dp" />
-            <stroke android:width="2dp" android:color="#4F46E5" />
-        </shape>
-    </item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="156dp"
+    android:viewportWidth="320"
+    android:viewportHeight="156">
+    <!-- Outer Dark Rounded Card -->
+    <path
+        android:fillColor="#14141E"
+        android:pathData="M22,2 H298 A20,20 0 0,1 318,22 V134 A20,20 0 0,1 298,154 H22 A20,20 0 0,1 2,134 V22 A20,20 0 0,1 22,2 Z" />
+    <!-- Top Mode Label & Timer Placeholder -->
+    <path android:fillColor="#818CF8" android:pathData="M18,18 H118 V24 H18 Z" />
+    <path android:fillColor="#F8FAFC" android:pathData="M18,32 H108 V56 H18 Z" />
+    <!-- Play & Reset Circles -->
+    <path android:fillColor="#4F46E5" android:pathData="M236,40 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M232,33 L244,40 L232,47 Z" />
+    <path android:fillColor="#262638" android:pathData="M282,40 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0" />
+    <!-- Routine Card -->
+    <path
+        android:fillColor="#222234"
+        android:pathData="M28,72 H292 A12,12 0 0,1 304,84 V108 A12,12 0 0,1 292,120 H28 A12,12 0 0,1 16,108 V84 A12,12 0 0,1 28,72 Z" />
+    <path android:fillColor="#4F46E5" android:pathData="M24,80 H29 V112 H24 Z" />
+    <path android:fillColor="#818CF8" android:pathData="M38,83 H146 V89 H38 Z" />
+    <path android:fillColor="#F8FAFC" android:pathData="M38,97 H210 V106 H38 Z" />
+    <!-- Bottom Footer -->
+    <path android:fillColor="#94A3B8" android:pathData="M18,134 H196 V141 H18 Z" />
+    <path android:fillColor="#818CF8" android:pathData="M254,134 H302 V141 H254 Z" />
+</vector>

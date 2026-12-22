@@ -4,5 +4,7 @@ dist/
 /android/
 /ios/
 /build-artifacts/
+**/.gradle/
+**/build/
 *.log
 .DS_Store
