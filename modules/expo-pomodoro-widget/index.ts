@@ -40,6 +40,24 @@ export function clearPendingWidgetActions(): boolean {
   }
 }
 
+export function isCarConnected(): boolean {
+  if (!NativeMod || typeof NativeMod.isCarConnected !== 'function') return false;
+  try {
+    return Boolean(NativeMod.isCarConnected());
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function playNativeAlertSound(soundName: string, isPreview = false): Promise<boolean> {
+  if (!NativeMod || typeof NativeMod.playAlertSound !== 'function') return false;
+  try {
+    return Boolean(await NativeMod.playAlertSound(soundName, isPreview));
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function requestPinWidget(): Promise<boolean> {
   if (!NativeMod || typeof NativeMod.requestPinWidget !== 'function') return false;
   try {
@@ -54,11 +72,14 @@ export async function schedulePomodoroAlarm(
   title: string,
   body: string,
   triggerTimeMillis: number,
-  channelId: string
+  channelId: string,
+  soundName = 'default'
 ): Promise<boolean> {
   if (!NativeMod || typeof NativeMod.schedulePomodoroAlarm !== 'function') return false;
   try {
-    return Boolean(await NativeMod.schedulePomodoroAlarm(sessionId, title, body, triggerTimeMillis, channelId));
+    return Boolean(
+      await NativeMod.schedulePomodoroAlarm(sessionId, title, body, triggerTimeMillis, channelId, soundName)
+    );
   } catch (e) {
     return false;
   }

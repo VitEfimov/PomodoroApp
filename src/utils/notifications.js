@@ -14,6 +14,12 @@ Notifications.setNotificationHandler({
   }),
 });
 
+export function getAndroidSoundName(soundKey = 'default') {
+  if (!soundKey || soundKey === 'none') return null;
+  if (soundKey === 'default') return 'default';
+  return String(soundKey).replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase();
+}
+
 export async function initializeNotifications() {
   if (Platform.OS === 'web') return false;
   try {
@@ -26,7 +32,7 @@ export async function initializeNotifications() {
       status = requested.status;
     }
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('pomodoro_alerts_v1', {
+      await Notifications.setNotificationChannelAsync('pomodoro_alerts_v2', {
         name: 'Pomodoro Timer Alerts',
         importance: Notifications.AndroidImportance.MAX,
         sound: 'default',
@@ -46,14 +52,15 @@ export async function initializeNotifications() {
 }
 
 export async function configurePomodoroChannel(soundKey = 'default', isBreak = false) {
-  if (Platform.OS !== 'android') return 'pomodoro_alerts_v1';
-  const safeName = String(soundKey || 'default').replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
-  const channelId = `pomodoro_${isBreak ? 'break' : 'work'}_${safeName}_v1`;
+  if (Platform.OS !== 'android') return 'pomodoro_alerts_v2';
+  const resolvedSound = getAndroidSoundName(soundKey);
+  const safeName = String(resolvedSound || 'silent').replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
+  const channelId = `pomodoro_${isBreak ? 'break' : 'work'}_${safeName}_v2`;
   try {
     await Notifications.setNotificationChannelAsync(channelId, {
       name: isBreak ? 'Pomodoro Break Complete' : 'Pomodoro Focus Complete',
       importance: Notifications.AndroidImportance.MAX,
-      sound: soundKey === 'none' ? null : (soundKey === 'default' ? 'default' : soundKey),
+      sound: resolvedSound,
       enableVibrate: true,
     });
   } catch (e) {}
@@ -64,18 +71,21 @@ export async function schedulePomodoroEndAlert(title, body, triggerAtMs, soundKe
   if (Platform.OS === 'web') return;
   const channelId = await configurePomodoroChannel(soundKey, isBreak);
   if (Platform.OS === 'android') {
-    const nativeOk = await scheduleNativePomodoroAlarm('current', title, body, triggerAtMs, channelId);
+    const nativeOk = await scheduleNativePomodoroAlarm('current', title, body, triggerAtMs, channelId, soundKey || 'default');
     if (nativeOk) return;
   }
   try {
     await Notifications.cancelScheduledNotificationAsync('pomodoro_current').catch(() => {});
     const seconds = Math.max(1, Math.round((triggerAtMs - Date.now()) / 1000));
+    const resolvedSound = Platform.OS === 'android'
+      ? getAndroidSoundName(soundKey)
+      : (soundKey === 'none' ? null : (soundKey === 'default' ? 'default' : soundKey));
     await Notifications.scheduleNotificationAsync({
       identifier: 'pomodoro_current',
       content: {
         title,
         body,
-        sound: soundKey === 'none' ? null : (soundKey === 'default' ? 'default' : soundKey),
+        sound: resolvedSound,
       },
       trigger: { seconds, channelId },
     });

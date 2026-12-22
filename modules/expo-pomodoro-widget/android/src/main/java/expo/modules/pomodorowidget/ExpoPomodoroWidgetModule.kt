@@ -31,8 +31,18 @@ class ExpoPomodoroWidgetModule : Module() {
             return@Function true
         }
 
-        AsyncFunction("requestPinWidget") {
+        Function("isCarConnected") {
+            val context = appContext.reactContext ?: return@Function false
+            return@Function CarUtils.isConnectedToCar(context)
+        }
+
+        AsyncFunction("playAlertSound") { soundName: String, isPreview: Boolean ->
             val context = appContext.reactContext ?: return@AsyncFunction false
+            return@AsyncFunction PomodoroAudioManager.playAlertChime(context, soundName, isPreview)
+        }
+
+        AsyncFunction("requestPinWidget") {
+            val context = appContext.currentActivity ?: appContext.reactContext ?: return@AsyncFunction false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val mgr = AppWidgetManager.getInstance(context)
                 if (mgr.isRequestPinAppWidgetSupported) {
@@ -43,7 +53,7 @@ class ExpoPomodoroWidgetModule : Module() {
             return@AsyncFunction false
         }
 
-        AsyncFunction("schedulePomodoroAlarm") { sessionId: String, title: String, body: String, triggerTimeMillis: Double, channelId: String ->
+        AsyncFunction("schedulePomodoroAlarm") { sessionId: String, title: String, body: String, triggerTimeMillis: Double, channelId: String, soundName: String ->
             val context = appContext.reactContext ?: return@AsyncFunction false
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return@AsyncFunction false
             val requestCode = ("pomodoro_$sessionId").hashCode()
@@ -51,6 +61,7 @@ class ExpoPomodoroWidgetModule : Module() {
                 putExtra("title", title)
                 putExtra("body", body)
                 putExtra("channelId", channelId)
+                putExtra("soundName", soundName)
                 putExtra("requestCode", requestCode)
             }
             val pi = PendingIntent.getBroadcast(

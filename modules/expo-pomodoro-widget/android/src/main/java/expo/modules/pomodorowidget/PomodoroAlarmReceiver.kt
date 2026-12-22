@@ -12,17 +12,27 @@ class PomodoroAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra("title") ?: "Pomodoro complete"
         val body = intent.getStringExtra("body") ?: "Session finished!"
-        val channelId = intent.getStringExtra("channelId") ?: "pomodoro_alerts_v1"
+        val channelId = intent.getStringExtra("channelId") ?: "pomodoro_alerts_v2"
+        val soundName = intent.getStringExtra("soundName") ?: "default"
         val requestCode = intent.getIntExtra("requestCode", 9001)
 
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val wakeLock = powerManager?.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-            "Cadence::AlarmWakeLock"
-        )
         try {
+            @Suppress("DEPRECATION")
+            val wakeLock = powerManager?.newWakeLock(
+                PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+                "Cadence::AlarmWakeLock"
+            )
             wakeLock?.acquire(4000)
-        } catch (e: Exception) {}
+        } catch (e: Exception) {
+            try {
+                val partialLock = powerManager?.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "Cadence::AlarmWakeLock"
+                )
+                partialLock?.acquire(4000)
+            } catch (ignored: Exception) {}
+        }
 
         var iconResId = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
         if (iconResId == 0) {
@@ -48,6 +58,16 @@ class PomodoroAlarmReceiver : BroadcastReceiver() {
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
+
+        // Route alert chime over Android Auto car speakers when connected to a car;
+        // on phone speakers, duck background audio so the notification channel chime is clearly audible.
+        if (soundName != "none") {
+            if (CarUtils.isConnectedToCar(context)) {
+                PomodoroAudioManager.playAlertChime(context, soundName, isPreview = false)
+            } else {
+                PomodoroAudioManager.duckAudioTemporarily(context, 4000L)
+            }
+        }
 
         try {
             NotificationManagerCompat.from(context).notify(requestCode, notification)

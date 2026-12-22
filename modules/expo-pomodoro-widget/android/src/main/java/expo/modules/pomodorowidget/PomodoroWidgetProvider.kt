@@ -15,7 +15,11 @@ class PomodoroWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (widgetId in appWidgetIds) {
-            updateWidget(context, appWidgetManager, widgetId)
+            try {
+                updateWidget(context, appWidgetManager, widgetId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 

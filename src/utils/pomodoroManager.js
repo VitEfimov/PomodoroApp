@@ -18,6 +18,7 @@ import {
   scheduleImmediateNotification,
 } from './notifications';
 import { pushWidgetSnapshot, consumeWidgetPendingActions } from './widgetSync';
+import { playNativeAlertSound } from '../../modules/expo-pomodoro-widget';
 
 export const SOUND_OPTIONS = [
   { label: 'Bell', value: 'bell.mp3' },
@@ -53,18 +54,52 @@ export const SOUND_MAP = {
   'xylo.mp3': require('../../assets/audio/xylo.mp3'),
 };
 
-export async function playSoundFile(soundKey) {
-  if (!soundKey || soundKey === 'none' || soundKey === 'default') return;
+let audioModeInitialized = false;
+let activePreviewSound = null;
+
+async function ensureAudioMode() {
+  if (audioModeInitialized || Platform.OS === 'web') return;
   try {
-    const mod = SOUND_MAP[soundKey];
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: true,
+      shouldDuckAndroid: true,
+      playThroughEarpieceAndroid: false,
+    });
+    audioModeInitialized = true;
+  } catch (e) {}
+}
+
+export async function playSoundFile(soundKey, { isPreview = true } = {}) {
+  if (!soundKey || soundKey === 'none') return;
+
+  // On Android, route via native PomodoroAudioManager so alerts play cleanly over
+  // Android Auto car speakers (USAGE_ASSISTANCE_NAVIGATION_GUIDANCE) when connected
+  // to a car, and reliably duck background media on phone speakers.
+  if (Platform.OS === 'android') {
+    const playedNative = await playNativeAlertSound(soundKey, isPreview);
+    if (playedNative) return;
+  }
+
+  try {
+    await ensureAudioMode();
+    if (activePreviewSound) {
+      try {
+        await activePreviewSound.stopAsync();
+        await activePreviewSound.unloadAsync();
+      } catch (e) {}
+      activePreviewSound = null;
+    }
+    const mod = soundKey === 'default' ? SOUND_MAP['notification.wav'] : SOUND_MAP[soundKey];
     if (!mod) return;
-    const { sound } = await Audio.Sound.createAsync(mod);
+    const { sound } = await Audio.Sound.createAsync(mod, { shouldPlay: true, volume: 1.0 });
+    activePreviewSound = sound;
     sound.setOnPlaybackStatusUpdate((status) => {
       if (status?.didJustFinish) {
         sound.unloadAsync().catch(() => {});
+        if (activePreviewSound === sound) activePreviewSound = null;
       }
     });
-    await sound.playAsync();
   } catch (e) {}
 }
 
@@ -139,7 +174,7 @@ export async function handlePomodoroPeriodEnd(dispatch, pomodoro, hapticsEnabled
   const body = wasFocus ? 'Time for a break.' : 'Time to focus again.';
 
   await scheduleImmediateNotification(title, body, soundKey !== 'default');
-  await playSoundFile(soundKey);
+  await playSoundFile(soundKey, { isPreview: false });
 }
 
 export function PomodoroGlobalWatcher() {
@@ -172,6 +207,31 @@ export function PomodoroGlobalWatcher() {
     theme.sourceColor,
     theme.timeFormat,
     store,
+  ]);
+
+  // Keep native Android alarm synced for ALL active timers (including auto-started breaks/focus,
+  // task-length timers, and routine block timers) so background & Android Auto sounds always fire.
+  useEffect(() => {
+    if (!pomodoro?.isActive || !pomodoro?.targetEndTime) return;
+    if (pomodoro.targetEndTime <= Date.now()) return;
+
+    const isBreak = pomodoro.mode !== 'focus';
+    const soundKey = isBreak ? (pomodoro.breakSound || 'chime.wav') : (pomodoro.workSound || 'bell.mp3');
+    const title = isBreak
+      ? 'Break time is over!'
+      : (pomodoro.activeTaskTitle ? `Finished: ${pomodoro.activeTaskTitle}` : 'Focus session complete!');
+    const body = isBreak
+      ? 'Ready for your next focus session.'
+      : 'Great job! Take a well-earned break.';
+
+    schedulePomodoroEndAlert(title, body, pomodoro.targetEndTime, soundKey, isBreak).catch(() => {});
+  }, [
+    pomodoro?.isActive,
+    pomodoro?.targetEndTime,
+    pomodoro?.mode,
+    pomodoro?.workSound,
+    pomodoro?.breakSound,
+    pomodoro?.activeTaskTitle,
   ]);
 
   // Foreground countdown loop
