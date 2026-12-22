@@ -414,6 +414,13 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
     assert.match(infoXml, /android:previewImage="@drawable\/widget_preview_pomodoro"/, 'Widget info must include previewImage fallback');
     assert.match(audioKt, /USAGE_ASSISTANCE_NAVIGATION_GUIDANCE/, 'Android audio manager must route alerts over Android Auto navigation guidance channel');
     assert.match(manifestXml, /PomodoroWidgetProvider/, 'Module AndroidManifest must register PomodoroWidgetProvider');
+
+    const autoPluginJs = fs.readFileSync(path.join(ROOT, 'withAndroidAuto.js'), 'utf8');
+    assert.match(autoPluginJs, /<uses name="template"\/>/, 'Android Auto descriptor must declare template support');
+    assert.match(autoPluginJs, /<uses name="notification"\/>/, 'Android Auto descriptor must declare notification support');
+    assert.match(autoPluginJs, /CadenceCarService/, 'Android Auto plugin must register CadenceCarService');
+    assert.match(autoPluginJs, /handleToggleTimer/, 'Android Auto screen must wire Start/Pause action');
+    assert.match(autoPluginJs, /handleResetTimer/, 'Android Auto screen must wire Reset action');
   });
 
   test('5. Project Integrity: migrated audio assets, 10-language locale parity, and zero broken relative imports', () => {

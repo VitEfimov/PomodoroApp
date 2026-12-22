@@ -16,7 +16,23 @@ import android.os.Looper
 
 object CarUtils {
     fun isConnectedToCar(context: Context): Boolean {
-        // 1. Standard Android Car Mode / Android Auto projection
+        // 1. Check CadenceCarService active session flag
+        val candidateClasses = listOf(
+            "${context.packageName}.CadenceCarService",
+            "com.vitvalef.cadence.CadenceCarService"
+        )
+        for (className in candidateClasses) {
+            try {
+                val clazz = Class.forName(className)
+                val field = clazz.getDeclaredField("isCarConnected")
+                field.isAccessible = true
+                if (field.getBoolean(null)) {
+                    return true
+                }
+            } catch (ignored: Throwable) {}
+        }
+
+        // 2. Standard Android Car Mode / Android Auto projection
         try {
             val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
             if (uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR) {
@@ -24,7 +40,7 @@ object CarUtils {
             }
         } catch (ignored: Throwable) {}
 
-        // 2. Check USB / Bluetooth car audio projection devices on Android M+
+        // 3. Check USB / Bluetooth car audio projection devices on Android M+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager

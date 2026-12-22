@@ -48,6 +48,26 @@ class PomodoroAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val toggleIntent = Intent(context, PomodoroWidgetActionReceiver::class.java).apply {
+            action = PomodoroWidgetActionReceiver.ACTION_TOGGLE_TIMER
+        }
+        val togglePi = PendingIntent.getBroadcast(
+            context,
+            requestCode + 1,
+            toggleIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val resetIntent = Intent(context, PomodoroWidgetActionReceiver::class.java).apply {
+            action = PomodoroWidgetActionReceiver.ACTION_RESET_TIMER
+        }
+        val resetPi = PendingIntent.getBroadcast(
+            context,
+            requestCode + 2,
+            resetIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(iconResId)
             .setContentTitle(title)
@@ -56,6 +76,8 @@ class PomodoroAlarmReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pi)
+            .addAction(0, "Start / Pause", togglePi)
+            .addAction(0, "Reset", resetPi)
             .setAutoCancel(true)
             .build()
 

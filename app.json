@@ -50,6 +50,7 @@
     },
     "plugins": [
       "./modules/expo-pomodoro-widget/app.plugin.js",
+      "./withAndroidAuto.js",
       [
         "expo-build-properties",
         {

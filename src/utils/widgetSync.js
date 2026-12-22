@@ -43,6 +43,8 @@ export function buildPomodoroWidgetSnapshot(state, nowDate = new Date()) {
       totalSec: typeof pomo.currentDuration === 'number' ? pomo.currentDuration : 1500,
       targetEndTime: pomo.targetEndTime || 0,
       activeLabel: pomo.activeTaskTitle || pomo.activeRoutineTitle || null,
+      workSound: pomo.workSound || 'bell.mp3',
+      breakSound: pomo.breakSound || 'chime.wav',
     },
     routine: activeBlock
       ? {
