@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_pomodoro_label">Cadence — Focus &amp; Routine</string>
+    <string name="widget_pomodoro_desc">Live Pomodoro countdown, active daily routine block, and next task.</string>
+</resources>

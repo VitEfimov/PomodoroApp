@@ -1,15 +1,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
     <receiver
-      android:name=".PomodoroAlarmReceiver"
+      android:name="expo.modules.pomodorowidget.PomodoroAlarmReceiver"
       android:exported="false" />
     <receiver
-      android:name=".PomodoroWidgetActionReceiver"
-      android:exported="false" />
+      android:name="expo.modules.pomodorowidget.PomodoroWidgetActionReceiver"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="expo.modules.pomodorowidget.ACTION_TOGGLE_TIMER" />
+        <action android:name="expo.modules.pomodorowidget.ACTION_RESET_TIMER" />
+      </intent-filter>
+    </receiver>
     <receiver
-      android:name=".PomodoroWidgetProvider"
+      android:name="expo.modules.pomodorowidget.PomodoroWidgetProvider"
       android:exported="true"
-      android:label="Cadence — Focus &amp; Routine">
+      android:label="@string/widget_pomodoro_label">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>

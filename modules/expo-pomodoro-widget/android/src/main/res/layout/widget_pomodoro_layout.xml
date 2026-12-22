@@ -96,11 +96,13 @@
         android:orientation="horizontal"
         android:padding="8dp">
 
-        <View
+        <ImageView
             android:id="@+id/widget_routine_stripe"
             android:layout_width="4dp"
             android:layout_height="30dp"
-            android:background="#4F46E5" />
+            android:background="#4F46E5"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:layout_width="0dp"

@@ -21,15 +21,23 @@ module.exports = function withPomodoroWidget(config) {
     ensureReceiver('expo.modules.pomodorowidget.PomodoroWidgetActionReceiver', {
       $: {
         'android:name': 'expo.modules.pomodorowidget.PomodoroWidgetActionReceiver',
-        'android:exported': 'false',
+        'android:exported': 'true',
       },
+      'intent-filter': [
+        {
+          action: [
+            { $: { 'android:name': 'expo.modules.pomodorowidget.ACTION_TOGGLE_TIMER' } },
+            { $: { 'android:name': 'expo.modules.pomodorowidget.ACTION_RESET_TIMER' } },
+          ],
+        },
+      ],
     });
 
     ensureReceiver('expo.modules.pomodorowidget.PomodoroWidgetProvider', {
       $: {
         'android:name': 'expo.modules.pomodorowidget.PomodoroWidgetProvider',
         'android:exported': 'true',
-        'android:label': 'Cadence — Focus & Routine',
+        'android:label': '@string/widget_pomodoro_label',
       },
       'intent-filter': [
         {
