@@ -247,7 +247,12 @@ export default function SettingsScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '800' }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '800' }}
+                  >
                     {m.label}
                   </Text>
                 </TouchableOpacity>
@@ -392,17 +397,16 @@ const styles = StyleSheet.create({
   toggleSub: { fontSize: 12, marginTop: 2 },
   segmentRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
     marginBottom: 14,
   },
   segPill: {
-    flexGrow: 1,
-    minWidth: '22%',
-    paddingHorizontal: 10,
+    flex: 1,
+    paddingHorizontal: 6,
     paddingVertical: 9,
     borderRadius: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   colorGrid: {
     flexDirection: 'row',

@@ -198,27 +198,10 @@ export default function TaskBoardScreen({ navigation }) {
     );
   };
 
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('Task Board')}</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t('Task length doubles as your focus timer')}
-          </Text>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => setBoardModalOpen(true)}
-          style={[styles.newBoardBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
-        >
-          <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>{t('+ Board')}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Board Filter Chips */}
-      <View style={styles.boardChipsWrap}>
+  const listHeader = (
+    <View>
+      {/* Board Filter Chips — adaptive full-width row(s) */}
+      <View style={[styles.boardChipsWrap, boards.length <= 3 && styles.boardChipsSingleRow]}>
         <TouchableOpacity
           onPress={() => dispatch(setActiveBoard('all'))}
           style={[
@@ -229,7 +212,12 @@ export default function TaskBoardScreen({ navigation }) {
             },
           ]}
         >
-          <Text style={{ color: activeBoardId === 'all' ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            style={{ color: activeBoardId === 'all' ? colors.onPrimary : colors.textPrimary, fontSize: 11, fontWeight: '700' }}
+          >
             {t('All')} ({tasks.filter((tk) => !tk.completed).length})
           </Text>
         </TouchableOpacity>
@@ -250,7 +238,12 @@ export default function TaskBoardScreen({ navigation }) {
               ]}
             >
               <View style={[styles.colorDotSmall, { backgroundColor: active ? '#fff' : b.color }]} />
-              <Text style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={{ color: active ? '#fff' : colors.textPrimary, fontSize: 11, fontWeight: '700', flexShrink: 1 }}
+              >
                 {t(b.name)} ({count})
               </Text>
             </TouchableOpacity>
@@ -279,7 +272,7 @@ export default function TaskBoardScreen({ navigation }) {
             <Text style={{ color: colors.onPrimary, fontSize: 16, fontWeight: '900' }}>+</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.durChipsWrap}>
+        <View style={styles.durChipsRow}>
           {TASK_DURATION_PRESETS.map((mins) => {
             const selected = quickDuration === mins;
             return (
@@ -294,7 +287,12 @@ export default function TaskBoardScreen({ navigation }) {
                   },
                 ]}
               >
-                <Text style={{ color: selected ? colors.primary : colors.textSecondary, fontSize: 11, fontWeight: '800' }}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.72}
+                  style={{ color: selected ? colors.primary : colors.textSecondary, fontSize: 11, fontWeight: '800' }}
+                >
                   {formatDurationLabel(mins)}
                 </Text>
               </TouchableOpacity>
@@ -302,12 +300,37 @@ export default function TaskBoardScreen({ navigation }) {
           })}
         </View>
       </View>
+    </View>
+  );
 
-      {/* Task List */}
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top']}>
+      {/* Compact single-row pinned top bar */}
+      <View style={styles.header}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          style={[styles.title, { color: colors.textPrimary }]}
+        >
+          {t('Task Board')}
+        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => setBoardModalOpen(true)}
+          style={[styles.newBoardBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
+        >
+          <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>{t('+ Board')}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Task List (with scrollable boards + quick add header) */}
       <FlatList
         data={filteredTasks.active}
         keyExtractor={(item) => item.id}
         renderItem={renderTaskRow}
+        ListHeaderComponent={listHeader}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
@@ -387,45 +410,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 10,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
-  title: { fontSize: 28, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2 },
+  title: { fontSize: 22, fontWeight: '800', flex: 1 },
   newBoardBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
+    flexShrink: 0,
   },
   boardChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 16,
-    marginBottom: 10,
+    gap: 6,
+    marginBottom: 8,
+  },
+  boardChipsSingleRow: {
+    flexWrap: 'nowrap',
   },
   boardChip: {
+    flexGrow: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 12,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
   },
   colorDotSmall: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
-    marginRight: 6,
+    marginRight: 4,
+    flexShrink: 0,
   },
   quickAddCard: {
-    marginHorizontal: 16,
-    marginBottom: 12,
-    borderRadius: 16,
+    marginBottom: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 12,
+    padding: 10,
   },
   quickInputRow: {
     flexDirection: 'row',
@@ -445,17 +474,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  durChipsWrap: {
+  durChipsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    gap: 4,
     marginTop: 8,
   },
   durChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    flexGrow: 1,
+    flexShrink: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listContent: {
     paddingHorizontal: 16,

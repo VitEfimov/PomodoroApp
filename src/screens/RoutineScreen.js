@@ -30,6 +30,7 @@ import {
   computeDayRoutineSummary,
 } from '../utils/routineHelpers';
 import RoutineBlockModal from '../components/RoutineBlockModal';
+import DropdownSelect from '../components/DropdownSelect';
 import { useToast } from '../components/ToastContext';
 
 export default function RoutineScreen({ navigation }) {
@@ -46,6 +47,7 @@ export default function RoutineScreen({ navigation }) {
   const [selectedDay, setSelectedDay] = useState(todayDow); // null = All
   const [modalVisible, setModalVisible] = useState(false);
   const [editingBlock, setEditingBlock] = useState(null);
+  const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
 
   const visibleBlocks = useMemo(
     () => getBlocksForDay(blocks, selectedDay),
@@ -191,32 +193,26 @@ export default function RoutineScreen({ navigation }) {
     );
   };
 
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top']}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('Daily Routine')}</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('Color-coded schedule blocks')}</Text>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={openAdd}
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 13, fontWeight: '800' }}>+ {t('Add Block')}</Text>
-        </TouchableOpacity>
-      </View>
+  const templateOptions = useMemo(
+    () => Object.values(ROUTINE_TEMPLATES).map((tpl) => ({
+      value: tpl.id,
+      label: `${t('Templates')}: ${t(tpl.name)}`,
+    })),
+    [t]
+  );
 
-      {/* Colored Segmented Day Timeline Overview */}
+  const listHeader = (
+    <View style={styles.listHeaderWrap}>
+      {/* Compact Colored Segmented Day Timeline Overview */}
       <View style={[styles.overviewCard, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
         <View style={styles.overviewStats}>
-          <Text style={[styles.overviewText, { color: colors.textPrimary }]}>
+          <Text style={[styles.overviewText, { color: colors.textPrimary }]} numberOfLines={1}>
             {t('Focus')}: <Text style={{ color: colors.primary }}>{formatDurationLabel(summary.focusMinutes)}</Text>
           </Text>
-          <Text style={[styles.overviewText, { color: colors.textPrimary }]}>
+          <Text style={[styles.overviewText, { color: colors.textPrimary }]} numberOfLines={1}>
             {t('Breaks')}: <Text style={{ color: '#10B981' }}>{formatDurationLabel(summary.breakMinutes)}</Text>
           </Text>
-          <Text style={[styles.overviewText, { color: colors.textSecondary }]}>
+          <Text style={[styles.overviewText, { color: colors.textSecondary }]} numberOfLines={1}>
             {t('{{count}} blocks', { count: summary.blockCount })}
           </Text>
         </View>
@@ -233,8 +229,8 @@ export default function RoutineScreen({ navigation }) {
         </View>
       </View>
 
-      {/* Day Filter Strip */}
-      <View style={styles.wrapSection}>
+      {/* Day Filter Strip — single adaptive full-width row */}
+      <View style={styles.dayRow}>
         <TouchableOpacity
           onPress={() => setSelectedDay(null)}
           style={[
@@ -245,7 +241,12 @@ export default function RoutineScreen({ navigation }) {
             },
           ]}
         >
-          <Text style={{ color: selectedDay === null ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            style={{ color: selectedDay === null ? colors.onPrimary : colors.textPrimary, fontSize: 11, fontWeight: '700' }}
+          >
             {t('All')}
           </Text>
         </TouchableOpacity>
@@ -264,46 +265,71 @@ export default function RoutineScreen({ navigation }) {
                 },
               ]}
             >
-              <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                {t(wd.short)}{isToday ? ' •' : ''}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 11, fontWeight: '700' }}
+              >
+                {t(wd.short)}
               </Text>
+              {isToday && (
+                <View
+                  style={[
+                    styles.todayDot,
+                    { backgroundColor: active ? colors.onPrimary : colors.primary },
+                  ]}
+                />
+              )}
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Routine Templates Strip */}
-      <View style={[styles.wrapSection, { marginBottom: 10 }]}>
-        {Object.values(ROUTINE_TEMPLATES).map((tpl) => {
-          const active = activeTemplateId === tpl.id;
-          return (
-            <TouchableOpacity
-              key={tpl.id}
-              onPress={() => {
-                dispatch(applyRoutineTemplate(tpl.id));
-                showToast(t('Applied "{{name}}" template', { name: t(tpl.name) }));
-              }}
-              style={[
-                styles.tplChip,
-                {
-                  backgroundColor: active ? colors.primaryLight : colors.surfaceContainer,
-                  borderColor: active ? colors.primary : 'transparent',
-                },
-              ]}
-            >
-              <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                {t(tpl.name)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {/* Routine Templates Dropdown — full readable template names */}
+      <DropdownSelect
+        value={activeTemplateId || 'standard'}
+        options={templateOptions}
+        isOpen={templateMenuOpen}
+        onToggle={setTemplateMenuOpen}
+        onSelect={(tplId) => {
+          const tpl = ROUTINE_TEMPLATES[tplId];
+          dispatch(applyRoutineTemplate(tplId));
+          if (tpl) showToast(t('Applied "{{name}}" template', { name: t(tpl.name) }));
+        }}
+      />
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgMain }]} edges={['top']}>
+      {/* Compact single-row pinned top bar */}
+      <View style={styles.header}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          style={[styles.title, { color: colors.textPrimary }]}
+        >
+          {t('Daily Routine')}
+        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={openAdd}
+          style={[styles.addBtn, { backgroundColor: colors.primary }]}
+        >
+          <Text numberOfLines={1} style={{ color: colors.onPrimary, fontSize: 12, fontWeight: '800' }}>
+            + {t('Add Block')}
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Colored Routine List View */}
+      {/* Colored Routine List View (with scrollable overview, day bar & templates header) */}
       <FlatList
         data={visibleBlocks}
         keyExtractor={(item) => item.id}
         renderItem={renderBlockItem}
+        ListHeaderComponent={listHeader}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
@@ -333,55 +359,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 10,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
-  title: { fontSize: 28, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2 },
+  title: { fontSize: 22, fontWeight: '800', flex: 1 },
   addBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+    flexShrink: 0,
+  },
+  listHeaderWrap: {
+    marginBottom: 4,
   },
   overviewCard: {
-    marginHorizontal: 16,
-    marginBottom: 10,
-    borderRadius: 16,
+    marginBottom: 8,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
   },
   overviewStats: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 6,
   },
-  overviewText: { fontSize: 12, fontWeight: '700' },
+  overviewText: { fontSize: 11, fontWeight: '700' },
   segmentBar: {
-    height: 10,
-    borderRadius: 6,
+    height: 8,
+    borderRadius: 5,
     flexDirection: 'row',
     overflow: 'hidden',
     padding: 1,
   },
-  wrapSection: {
+  dayRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    paddingHorizontal: 16,
+    gap: 4,
     marginBottom: 8,
   },
   dayFilterPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  tplChip: {
-    paddingHorizontal: 12,
+    flex: 1,
+    paddingHorizontal: 2,
     paddingVertical: 6,
-    borderRadius: 10,
+    borderRadius: 9,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 32,
+  },
+  todayDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginTop: 2,
   },
   listContent: {
     paddingHorizontal: 16,

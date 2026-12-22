@@ -190,7 +190,12 @@ export default function TaskDetailScreen({ route, navigation }) {
                     },
                   ]}
                 >
-                  <Text style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 13, fontWeight: '800' }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.72}
+                    style={{ color: active ? colors.onPrimary : colors.textPrimary, fontSize: 12, fontWeight: '800' }}
+                  >
                     {formatDurationLabel(mins)}
                   </Text>
                 </TouchableOpacity>
@@ -458,15 +463,18 @@ const styles = StyleSheet.create({
   heroValue: { fontSize: 20, fontWeight: '900' },
   durWrapRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: 5,
     marginVertical: 10,
   },
   durPill: {
-    paddingHorizontal: 13,
+    flexGrow: 1,
+    flexShrink: 1,
+    paddingHorizontal: 5,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   customDurRow: {
     flexDirection: 'row',
@@ -518,10 +526,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    paddingHorizontal: 13,
+    flexGrow: 1,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
+    alignItems: 'center',
   },
   card: {
     borderRadius: 16,

@@ -157,15 +157,24 @@ export default function PomodoroScreen({ navigation }) {
         {/* Header */}
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('Pomodoro')}</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('Stay focused, master your day')}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[styles.title, { color: colors.textPrimary }]}
+            >
+              {t('Pomodoro')}
+            </Text>
+            <Text numberOfLines={1} style={[styles.subtitle, { color: colors.textSecondary }]}>
+              {t('Stay focused, master your day')}
+            </Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => dispatch(togglePomodoroSettings(true))}
             style={[styles.iconPill, { backgroundColor: colors.surfaceContainer, borderColor: colors.borderColor }]}
           >
-            <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>⚙ {t('Settings')}</Text>
+            <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>⚙ {t('Settings')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -427,15 +436,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    gap: 10,
+    marginBottom: 12,
   },
-  title: { fontSize: 28, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2 },
+  title: { fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 12, marginTop: 1 },
   iconPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
+    flexShrink: 0,
   },
   routineBanner: {
     borderLeftWidth: 4,
