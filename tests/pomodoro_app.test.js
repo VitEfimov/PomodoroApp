@@ -417,10 +417,21 @@ describe('PomodoroRoutine Standalone App — Migrated Engine, Daily Routine, Tas
 
     const autoPluginJs = fs.readFileSync(path.join(ROOT, 'withAndroidAuto.js'), 'utf8');
     assert.match(autoPluginJs, /<uses name="template"\/>/, 'Android Auto descriptor must declare template support');
-    assert.match(autoPluginJs, /<uses name="notification"\/>/, 'Android Auto descriptor must declare notification support');
+    assert.doesNotMatch(autoPluginJs, /<uses name="notification"\/>/, 'Android Auto descriptor must NOT declare messaging notification tag that causes "Cannot show messages while driving"');
+    assert.match(autoPluginJs, /androidx\.car\.app\.minCarApiLevel/, 'Android Auto plugin must declare minCarApiLevel');
+    assert.match(autoPluginJs, /androidx\.car\.app:app:1\.7\.0/, 'Android Auto plugin must use androidx.car.app 1.7.0+ for Android 15+ compatibility');
+    assert.match(autoPluginJs, /androidx\.car\.app\.category\.IOT/, 'Android Auto plugin must use category.IOT for non-map PaneTemplate');
+    assert.match(autoPluginJs, /-keep class androidx\.car\.app\.\*\*/, 'Android Auto plugin must add ProGuard keep rules');
+    assert.match(autoPluginJs, /class CadenceCarSession : Session\(\)/, 'Android Auto plugin must define named CadenceCarSession');
+    assert.match(autoPluginJs, /override fun onCreateSession\(sessionInfo: SessionInfo\): Session/, 'Android Auto plugin must override onCreateSession(SessionInfo)');
+    assert.match(autoPluginJs, /recordCarError/, 'CadenceCarService must guard and log template errors safely');
     assert.match(autoPluginJs, /CadenceCarService/, 'Android Auto plugin must register CadenceCarService');
     assert.match(autoPluginJs, /handleToggleTimer/, 'Android Auto screen must wire Start/Pause action');
     assert.match(autoPluginJs, /handleResetTimer/, 'Android Auto screen must wire Reset action');
+
+    const notifJs = fs.readFileSync(path.join(ROOT, 'src/utils/notifications.js'), 'utf8');
+    assert.match(notifJs, /allowDisplayInCarPlay:\s*true/, 'notifications.js must request iOS CarPlay display/audio permission');
+    assert.match(notifJs, /interruptionLevel:\s*'timeSensitive'/, 'notifications.js must set timeSensitive interruptionLevel for Pomodoro alerts on CarPlay');
   });
 
   test('5. Project Integrity: migrated audio assets, 10-language locale parity, and zero broken relative imports', () => {

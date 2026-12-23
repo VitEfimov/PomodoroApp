@@ -5,7 +5,6 @@ const path = require('path');
 const automotiveAppDescXml = `<?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
     <uses name="template"/>
-    <uses name="notification"/>
 </automotiveApp>
 `;
 
@@ -17,10 +16,12 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.Session
+import androidx.car.app.SessionInfo
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
@@ -39,9 +40,23 @@ import java.util.Locale
 
 class CadenceCarService : CarAppService() {
     companion object {
+        private const val TAG = "CadenceCarService"
+
         @Volatile
         @JvmField
         var isCarConnected: Boolean = false
+
+        internal fun recordCarError(context: Context?, where: String, err: Throwable) {
+            try {
+                Log.e(TAG, "Car error in $where", err)
+                val ctx = context?.applicationContext ?: return
+                val prefs = ctx.getSharedPreferences("cadence_car_errors", Context.MODE_PRIVATE)
+                prefs.edit()
+                    .putString("last_error", "$where: \${err.javaClass.simpleName}: \${err.message}")
+                    .putLong("last_error_ts", System.currentTimeMillis())
+                    .apply()
+            } catch (ignored: Throwable) {}
+        }
     }
 
     override fun createHostValidator(): HostValidator {
@@ -49,27 +64,41 @@ class CadenceCarService : CarAppService() {
     }
 
     override fun onCreateSession(): Session {
-        isCarConnected = true
-        val session = object : Session() {
-            override fun onCreateScreen(intent: Intent): Screen {
-                return CadenceCarScreen(carContext)
-            }
-        }
-        session.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onCreate(owner: LifecycleOwner) {
-                isCarConnected = true
-            }
+        return createManagedSession()
+    }
 
-            override fun onDestroy(owner: LifecycleOwner) {
-                isCarConnected = false
-            }
-        })
+    override fun onCreateSession(sessionInfo: SessionInfo): Session {
+        return createManagedSession()
+    }
+
+    private fun createManagedSession(): Session {
+        isCarConnected = true
+        val session = CadenceCarSession()
+        try {
+            session.lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onCreate(owner: LifecycleOwner) {
+                    isCarConnected = true
+                }
+
+                override fun onDestroy(owner: LifecycleOwner) {
+                    isCarConnected = false
+                }
+            })
+        } catch (err: Throwable) {
+            recordCarError(applicationContext, "onCreateSession", err)
+        }
         return session
     }
 
     override fun onDestroy() {
         isCarConnected = false
         super.onDestroy()
+    }
+}
+
+class CadenceCarSession : Session() {
+    override fun onCreateScreen(intent: Intent): Screen {
+        return CadenceCarScreen(carContext)
     }
 }
 
@@ -142,112 +171,127 @@ class CadenceCarScreen(carContext: CarContext) : Screen(carContext), DefaultLife
     }
 
     override fun onGetTemplate(): Template {
-        val snapshot = PomodoroWidgetDataStore.getSnapshot(carContext)
-        val timer = snapshot.optJSONObject("timer")
-        val mode = timer?.optString("mode", "focus") ?: "focus"
-        val isActive = timer?.optBoolean("isActive", false) ?: false
-        val targetEndTime = timer?.optLong("targetEndTime", 0L) ?: 0L
-        val storedRemaining = timer?.optInt("remainingSec", 1500) ?: 1500
-        val activeLabel = timer?.optString("activeLabel", "") ?: ""
+        return try {
+            val snapshot = PomodoroWidgetDataStore.getSnapshot(carContext)
+            val timer = snapshot.optJSONObject("timer")
+            val mode = timer?.optString("mode", "focus") ?: "focus"
+            val isActive = timer?.optBoolean("isActive", false) ?: false
+            val targetEndTime = timer?.optLong("targetEndTime", 0L) ?: 0L
+            val storedRemaining = timer?.optInt("remainingSec", 1500) ?: 1500
+            val activeLabel = (timer?.optString("activeLabel", "") ?: "").replace(Regex("[\\\\r\\\\n\\\\t]+"), " ").trim().take(72)
 
-        val now = System.currentTimeMillis()
-        val remainingSec = if (isActive && targetEndTime > now) {
-            ((targetEndTime - now) / 1000L).toInt().coerceAtLeast(0)
-        } else {
-            storedRemaining.coerceAtLeast(0)
-        }
+            val now = System.currentTimeMillis()
+            val remainingSec = if (isActive && targetEndTime > now) {
+                ((targetEndTime - now) / 1000L).toInt().coerceAtLeast(0)
+            } else {
+                storedRemaining.coerceAtLeast(0)
+            }
 
-        val modeName = when (mode) {
-            "shortBreak" -> "Short Break"
-            "longBreak" -> "Long Break"
-            else -> "Focus Timer"
-        }
+            val modeName = when (mode) {
+                "shortBreak" -> "Short Break"
+                "longBreak" -> "Long Break"
+                else -> "Focus Timer"
+            }
 
-        val timerRowBuilder = Row.Builder()
-            .setTitle("$modeName · \${formatMMSS(remainingSec)}")
+            val timerRowBuilder = Row.Builder()
+                .setTitle("$modeName · \${formatMMSS(remainingSec)}")
 
-        if (isActive && targetEndTime > now) {
-            val endStr = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(targetEndTime))
-            timerRowBuilder.addText("Running · Ends at $endStr")
-        } else {
-            timerRowBuilder.addText("Paused · Tap Start to begin")
-        }
+            if (isActive && targetEndTime > now) {
+                val endStr = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(targetEndTime))
+                timerRowBuilder.addText("Running · Ends at $endStr")
+            } else {
+                timerRowBuilder.addText("Paused · Tap Start to begin")
+            }
 
-        if (activeLabel.isNotBlank()) {
-            timerRowBuilder.addText(activeLabel)
-        }
+            if (activeLabel.isNotBlank()) {
+                timerRowBuilder.addText(activeLabel)
+            }
 
-        val paneBuilder = Pane.Builder()
-            .addRow(timerRowBuilder.build())
+            val paneBuilder = Pane.Builder()
+                .addRow(timerRowBuilder.build())
 
-        // Row 2: Active or Next Daily Routine Block
-        val routine = snapshot.optJSONObject("routine")
-        if (routine != null) {
-            val statusTag = if (routine.optString("status") == "active") "Now" else "Next"
-            val blockTitle = routine.optString("title", "Daily Routine")
-            val timeRange = routine.optString("timeRange", "")
-            val remMin = routine.optInt("remainingMinutes", 0)
+            // Row 2: Active or Next Daily Routine Block
+            val routine = snapshot.optJSONObject("routine")
+            if (routine != null) {
+                val statusTag = if (routine.optString("status") == "active") "Now" else "Next"
+                val blockTitle = routine.optString("title", "Daily Routine").replace(Regex("[\\\\r\\\\n\\\\t]+"), " ").trim().take(64)
+                val timeRange = routine.optString("timeRange", "").trim()
+                val remMin = routine.optInt("remainingMinutes", 0)
+                paneBuilder.addRow(
+                    Row.Builder()
+                        .setTitle("$statusTag: $blockTitle")
+                        .addText("$timeRange · \${remMin}m")
+                        .build()
+                )
+            }
+
+            // Row 3: Next Task & Daily Goal Progress
+            val nextTask = snapshot.optJSONObject("nextTask")
+            val stats = snapshot.optJSONObject("stats")
+            val todayMin = stats?.optInt("todayMinutes", 0) ?: 0
+            val goalMin = stats?.optInt("dailyGoalMinutes", 120) ?: 120
+            val taskTitle = if (nextTask != null) {
+                val cleanName = nextTask.optString("title", "Task").replace(Regex("[\\\\r\\\\n\\\\t]+"), " ").trim().take(54)
+                "Next Task: $cleanName (\${nextTask.optInt("durationMinutes", 25)}m)"
+            } else {
+                "Daily Focus Goal"
+            }
             paneBuilder.addRow(
                 Row.Builder()
-                    .setTitle("$statusTag: $blockTitle")
-                    .addText("$timeRange · \${remMin}m")
+                    .setTitle(taskTitle)
+                    .addText("Today: \${todayMin}/\${goalMin}m")
                     .build()
             )
-        }
 
-        // Row 3: Next Task & Daily Goal Progress
-        val nextTask = snapshot.optJSONObject("nextTask")
-        val stats = snapshot.optJSONObject("stats")
-        val todayMin = stats?.optInt("todayMinutes", 0) ?: 0
-        val goalMin = stats?.optInt("dailyGoalMinutes", 120) ?: 120
-        val taskTitle = if (nextTask != null) {
-            "Next Task: \${nextTask.optString("title")} (\${nextTask.optInt("durationMinutes", 25)}m)"
-        } else {
-            "Daily Focus Goal"
-        }
-        paneBuilder.addRow(
-            Row.Builder()
-                .setTitle(taskTitle)
-                .addText("Today: \${todayMin}/\${goalMin}m")
+            // Primary Multimedia Actions: Start / Pause & Reset
+            val toggleActionBuilder = Action.Builder()
+                .setTitle(if (isActive) "Pause" else "Start")
+                .setOnClickListener { toggleTimerFromCar() }
+            try {
+                toggleActionBuilder.setBackgroundColor(CarColor.PRIMARY)
+            } catch (ignored: Throwable) {}
+
+            val resetAction = Action.Builder()
+                .setTitle("Reset")
+                .setOnClickListener { resetTimerFromCar() }
                 .build()
-        )
 
-        // Primary Multimedia Actions: Start / Pause & Reset
-        val toggleAction = Action.Builder()
-            .setTitle(if (isActive) "Pause" else "Start")
-            .setBackgroundColor(CarColor.PRIMARY)
-            .setOnClickListener { toggleTimerFromCar() }
-            .build()
+            paneBuilder.addAction(toggleActionBuilder.build())
+            paneBuilder.addAction(resetAction)
 
-        val resetAction = Action.Builder()
-            .setTitle("Reset")
-            .setOnClickListener { resetTimerFromCar() }
-            .build()
+            val templateBuilder = PaneTemplate.Builder(paneBuilder.build())
+                .setTitle("Cadence")
+                .setHeaderAction(Action.APP_ICON)
 
-        paneBuilder.addAction(toggleAction)
-        paneBuilder.addAction(resetAction)
-
-        // Top Navigation ActionStrip: quick Start/Pause & Reset access in header
-        val headerStrip = ActionStrip.Builder()
-            .addAction(
-                Action.Builder()
-                    .setTitle(if (isActive) "Pause" else "Start")
-                    .setOnClickListener { toggleTimerFromCar() }
+            // Safe single-action header strip (avoids multi-text ActionStrip rejection on strict head units)
+            try {
+                val headerStrip = ActionStrip.Builder()
+                    .addAction(
+                        Action.Builder()
+                            .setTitle(if (isActive) "Pause" else "Start")
+                            .setOnClickListener { toggleTimerFromCar() }
+                            .build()
+                    )
                     .build()
-            )
-            .addAction(
-                Action.Builder()
-                    .setTitle("Reset")
-                    .setOnClickListener { resetTimerFromCar() }
-                    .build()
-            )
-            .build()
+                templateBuilder.setActionStrip(headerStrip)
+            } catch (ignored: Throwable) {}
 
-        return PaneTemplate.Builder(paneBuilder.build())
-            .setTitle("Cadence")
-            .setHeaderAction(Action.APP_ICON)
-            .setActionStrip(headerStrip)
-            .build()
+            templateBuilder.build()
+        } catch (err: Throwable) {
+            CadenceCarService.recordCarError(carContext, "onGetTemplate", err)
+            val fallbackPane = Pane.Builder()
+                .addRow(
+                    Row.Builder()
+                        .setTitle("Cadence")
+                        .addText("Open Cadence on your phone to sync")
+                        .build()
+                )
+                .build()
+            PaneTemplate.Builder(fallbackPane)
+                .setTitle("Cadence")
+                .setHeaderAction(Action.APP_ICON)
+                .build()
+        }
     }
 }
 `;
@@ -259,8 +303,12 @@ module.exports = function withAndroidAuto(config) {
     if (!contents.includes('androidx.car.app:app:')) {
       cfg.modResults.contents = contents.replace(
         /implementation\(["']com\.facebook\.react:react-android["']\)/,
-        `implementation("com.facebook.react:react-android")\n\n    // Android Auto Car App Library\n    implementation("androidx.car.app:app:1.4.0")\n    implementation("androidx.car.app:app-projected:1.4.0")`
+        `implementation("com.facebook.react:react-android")\n\n    // Android Auto Car App Library (1.7.0 fixes Android 15+ IPC/SecurityException issues)\n    implementation("androidx.car.app:app:1.7.0")\n    implementation("androidx.car.app:app-projected:1.7.0")`
       );
+    } else {
+      cfg.modResults.contents = contents
+        .replace(/androidx\.car\.app:app:1\.4\.0/g, 'androidx.car.app:app:1.7.0')
+        .replace(/androidx\.car\.app:app-projected:1\.4\.0/g, 'androidx.car.app:app-projected:1.7.0');
     }
     return cfg;
   });
@@ -299,6 +347,16 @@ module.exports = function withAndroidAuto(config) {
         'utf8'
       );
 
+      // Ensure ProGuard/R8 preserves androidx.car.app and CadenceCarService classes in release builds
+      const proguardPath = path.join(cfg.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
+      if (fs.existsSync(proguardPath)) {
+        let pg = fs.readFileSync(proguardPath, 'utf8');
+        if (!pg.includes('androidx.car.app.**')) {
+          pg += `\n# Android Auto Car App Library (prevent BundlerException in release builds)\n-keep class androidx.car.app.** { *; }\n-dontwarn androidx.car.app.**\n-keep class ${pkgName}.CadenceCarService { *; }\n-keep class ${pkgName}.CadenceCarSession { *; }\n-keep class ${pkgName}.CadenceCarScreen { *; }\n`;
+          fs.writeFileSync(proguardPath, pg, 'utf8');
+        }
+      }
+
       return cfg;
     },
   ]);
@@ -329,23 +387,36 @@ module.exports = function withAndroidAuto(config) {
         application.service = [];
       }
 
-      const hasCarService = application.service.some(
+      const existingCarService = application.service.find(
         (s) => s.$?.['android:name'] === '.CadenceCarService' || s.$?.['android:name'] === 'com.vitvalef.cadence.CadenceCarService'
       );
 
-      if (!hasCarService) {
+      if (!existingCarService) {
         application.service.push({
           $: {
             'android:name': '.CadenceCarService',
             'android:exported': 'true',
+            'android:label': '@string/app_name',
+            'android:icon': '@mipmap/ic_launcher',
           },
           'intent-filter': [
             {
               action: [{ $: { 'android:name': 'androidx.car.app.CarAppService' } }],
-              category: [{ $: { 'android:name': 'androidx.car.app.category.POI' } }],
+              category: [{ $: { 'android:name': 'androidx.car.app.category.IOT' } }],
             },
           ],
         });
+      } else {
+        existingCarService.$['android:label'] = '@string/app_name';
+        existingCarService.$['android:icon'] = '@mipmap/ic_launcher';
+        const filter = existingCarService['intent-filter']?.[0];
+        if (filter && Array.isArray(filter.category)) {
+          filter.category.forEach((c) => {
+            if (c.$?.['android:name'] === 'androidx.car.app.category.POI') {
+              c.$['android:name'] = 'androidx.car.app.category.IOT';
+            }
+          });
+        }
       }
 
       // Ensure MainActivity does not carry CATEGORY_PROJECTION_DEF (avoids phone keyboard lockout while driving)

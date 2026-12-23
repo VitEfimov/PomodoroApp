@@ -25,9 +25,18 @@ export async function initializeNotifications() {
   try {
     const existing = await Notifications.getPermissionsAsync();
     let status = existing.status;
-    if (status !== 'granted') {
+    const needsCarPlayUpgrade =
+      Platform.OS === 'ios' &&
+      status === 'granted' &&
+      existing?.ios?.allowsDisplayInCarPlay === false;
+    if (status !== 'granted' || needsCarPlayUpgrade) {
       const requested = await Notifications.requestPermissionsAsync({
-        ios: { allowAlert: true, allowBadge: true, allowSound: true },
+        ios: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+          allowDisplayInCarPlay: true,
+        },
       });
       status = requested.status;
     }
@@ -86,6 +95,7 @@ export async function schedulePomodoroEndAlert(title, body, triggerAtMs, soundKe
         title,
         body,
         sound: resolvedSound,
+        interruptionLevel: 'timeSensitive',
       },
       trigger: { seconds, channelId },
     });
@@ -156,6 +166,7 @@ export async function syncRoutineBlockNotifications(blocks = [], alertsEnabled =
           title: `Routine: ${block.title}`,
           body: `${block.startTime} – ${block.endTime} · Tap to start your block timer`,
           sound: 'default',
+          interruptionLevel: 'active',
           data: { routineBlockId: block.id },
         },
         trigger: { date: triggerDate, channelId: 'routine_blocks_v1' },
