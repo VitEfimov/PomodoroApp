@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../styles/ThemeContext';
+import { triggerHaptic } from '../utils/pomodoroManager';
 import PomodoroScreen from '../screens/PomodoroScreen';
 import RoutineScreen from '../screens/RoutineScreen';
 import TaskBoardScreen from '../screens/TaskBoardScreen';
@@ -14,6 +18,59 @@ import SettingsScreen from '../screens/SettingsScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
+
+const TAB_ORDER = ['Focus', 'Routine', 'Tasks', 'Settings'];
+
+function SwipeableTabWrapper({ tabName, navigation, children }) {
+  const hapticsEnabled = useSelector((s) => s.themeReducer?.hapticsEnabled !== false);
+
+  const panGesture = useMemo(() => {
+    return Gesture.Pan()
+      .runOnJS(true)
+      .activeOffsetX([-28, 28])
+      .failOffsetY([-18, 18])
+      .onEnd((e) => {
+        const dx = e.translationX;
+        const dy = e.translationY;
+        const vx = e.velocityX;
+        const isHorizontalSwipe =
+          (Math.abs(dx) > 48 || Math.abs(vx) > 450) &&
+          Math.abs(dx) > Math.abs(dy) * 1.2;
+        if (!isHorizontalSwipe) return;
+
+        const currentIdx = TAB_ORDER.indexOf(tabName);
+        if (currentIdx === -1) return;
+
+        // Swipe left (dx < 0) -> next tab; Swipe right (dx > 0) -> previous tab
+        const nextIdx = dx < 0 ? currentIdx + 1 : currentIdx - 1;
+        if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+          triggerHaptic('light', hapticsEnabled);
+          navigation.navigate(TAB_ORDER[nextIdx]);
+        }
+      });
+  }, [tabName, navigation, hapticsEnabled]);
+
+  return (
+    <GestureDetector gesture={panGesture}>
+      <View style={{ flex: 1 }}>{children}</View>
+    </GestureDetector>
+  );
+}
+
+function makeSwipeScreen(Component, tabName) {
+  return function SwipeTabScreen(props) {
+    return (
+      <SwipeableTabWrapper tabName={tabName} navigation={props.navigation}>
+        <Component {...props} />
+      </SwipeableTabWrapper>
+    );
+  };
+}
+
+const SwipePomodoroScreen = makeSwipeScreen(PomodoroScreen, 'Focus');
+const SwipeRoutineScreen = makeSwipeScreen(RoutineScreen, 'Routine');
+const SwipeTaskBoardScreen = makeSwipeScreen(TaskBoardScreen, 'Tasks');
+const SwipeSettingsScreen = makeSwipeScreen(SettingsScreen, 'Settings');
 
 const TabIcon = ({ name, color }) => {
   if (name === 'Focus') {
@@ -74,10 +131,10 @@ function MainTabs() {
         tabBarIcon: ({ color }) => <TabIcon name={route.name} color={color} />,
       })}
     >
-      <Tab.Screen name="Focus" component={PomodoroScreen} options={{ title: t('Focus') }} />
-      <Tab.Screen name="Routine" component={RoutineScreen} options={{ title: t('Routine') }} />
-      <Tab.Screen name="Tasks" component={TaskBoardScreen} options={{ title: t('Tasks') }} />
-      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: t('Settings') }} />
+      <Tab.Screen name="Focus" component={SwipePomodoroScreen} options={{ title: t('Focus') }} />
+      <Tab.Screen name="Routine" component={SwipeRoutineScreen} options={{ title: t('Routine') }} />
+      <Tab.Screen name="Tasks" component={SwipeTaskBoardScreen} options={{ title: t('Tasks') }} />
+      <Tab.Screen name="Settings" component={SwipeSettingsScreen} options={{ title: t('Settings') }} />
     </Tab.Navigator>
   );
 }
